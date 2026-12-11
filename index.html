@@ -186,10 +186,29 @@ details summary{cursor:pointer;color:var(--muted);font-size:12px;margin-bottom:8
 
   <section class="panel">
     <h2>Export</h2>
-    <div class="row">
-      <label class="f"><span>PNG scale ×</span><input type="number" id="scale" min="1" max="16" step="1"></label>
-      <label class="f"><span>PNG DPI tag</span><input type="number" id="dpi" min="72" max="1200" step="1"></label>
+    <label class="f"><span>Output size</span>
+      <select id="outMode">
+        <option value="scale">Scale the design (×)</option>
+        <option value="px">Exact pixels (width × height)</option>
+        <option value="mm">Label size (mm at DPI)</option>
+      </select></label>
+    <div class="row" data-mode="px">
+      <label class="f"><span>Width (px)</span><input type="number" id="outW" min="16" max="20000" step="1"></label>
+      <label class="f"><span>Height (px)</span><input type="number" id="outH" min="16" max="20000" step="1"></label>
     </div>
+    <div class="row" data-mode="mm">
+      <label class="f"><span>Width (mm)</span><input type="number" id="outWmm" min="5" max="1000" step="0.1"></label>
+      <label class="f"><span>Height (mm)</span><input type="number" id="outHmm" min="5" max="1000" step="0.1"></label>
+    </div>
+    <div class="examples" id="sizeChips" data-mode="px mm"></div>
+    <div class="row">
+      <label class="f" data-mode="scale"><span>Scale ×</span><input type="number" id="scale" min="1" max="16" step="1"></label>
+      <label class="f" data-mode="px mm"><span>Bar height</span><select id="outFit"><option value="fill">Fill the frame</option><option value="keep">Keep design proportions</option></select></label>
+      <label class="f"><span>DPI</span><input type="number" id="dpi" min="72" max="2400" step="1"></label>
+    </div>
+    <label class="chk" data-mode="px mm"><input type="checkbox" id="outFrac"> Stretch bars to exact width (fractional pixels, softer edges)</label>
+    <label class="chk" data-mode="px mm"><input type="checkbox" id="showFrame"> Show the export frame in the preview</label>
+    <div id="outInfo" class="muted" style="margin:0 0 10px;font-variant-numeric:tabular-nums"></div>
     <div class="btns">
       <button class="b pri" id="dlSvg">SVG</button>
       <button class="b pri" id="dlPng">PNG</button>
@@ -695,7 +714,8 @@ if (typeof module!=='undefined') module.exports=BC;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const DEFAULTS={sym:'c128',data:'Overengineered-2026 0012345678',esc:true,c39check:false,ratio:3,bearer:'frame',
   x:2,h:80,quiet:10,pad:10,rot:0,xmm:0.33,text:true,fs:14,gap:4,hrtOverride:'',fg:'#000000',bg:'#ffffff',transparent:false,
-  scale:2,dpi:300,cols:3,batch:''};
+  scale:2,dpi:300,cols:3,batch:'',
+  outMode:'scale',outW:400,outH:600,outWmm:50.8,outHmm:25.4,outFit:'fill',outFrac:false,showFrame:false};
 const EXAMPLES={
   c128:['Overengineered-2026 0012345678','HELLO\\x0Dworld','Größe/ÅÄÖ','abc12345678901234xyz','{FNC1}0109501101530003'],
   c128a:['ABC\\tDEF\\x0D','PART-001\\n'],c128b:['Mixed Case 123','hello@example.com'],c128c:['0123456789012345','00012345678905'],
@@ -771,6 +791,48 @@ function syncVisibility(){
   $$('[data-for]').forEach(el=>{ el.style.display = el.dataset.for.split(' ').includes(S.sym)?'':'none'; });
   $('#dataLabel').textContent='Data — '+HINTS[S.sym];
   $('#examples').innerHTML=(EXAMPLES[S.sym]||[]).map(e=>`<button data-ex="${e.replace(/"/g,'&quot;')}">${e.replace(/</g,'&lt;')}</button>`).join('');
+  $$('[data-mode]').forEach(el=>{ el.style.display = el.dataset.mode.split(' ').includes(S.outMode)?'':'none'; });
+  const chips = S.outMode==='px' ? SIZE_PX : SIZE_MM;
+  $('#sizeChips').innerHTML=chips.map(([w,h,t])=>`<button data-w="${w}" data-h="${h}">${t||w+' × '+h}</button>`).join('')+'<button data-swap="1">⇄ swap</button>';
+}
+const SIZE_PX=[[400,600],[600,400],[800,300],[1200,600],[812,1218,'812 × 1218 (4×6 in @203)'],[1200,1800,'1200 × 1800 (4×6 in @300)']];
+const SIZE_MM=[[50.8,25.4,'2 × 1 in'],[76.2,25.4,'3 × 1 in'],[101.6,152.4,'4 × 6 in'],[50,25,'50 × 25 mm'],[100,50,'100 × 50 mm'],[100,150,'100 × 150 mm']];
+$('#sizeChips').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if (!b) return;
+  const [kw,kh]=S.outMode==='px'?['outW','outH']:['outWmm','outHmm'];
+  if (b.dataset.swap) [S[kw],S[kh]]=[S[kh],S[kw]]; else { S[kw]=+b.dataset.w; S[kh]=+b.dataset.h; }
+  $('#'+kw).value=S[kw]; $('#'+kh).value=S[kh]; render();
+});
+
+/* ---- exact-size export: fit the barcode into a fixed W×H frame ---- */
+function outTarget(){
+  if (S.outMode==='px') return [Math.round(S.outW), Math.round(S.outH)];
+  if (S.outMode==='mm') return [Math.round(S.outWmm/25.4*S.dpi), Math.round(S.outHmm/25.4*S.dpi)];
+  return null;
+}
+function exportSVG(enc, interactive=false){
+  const T=outTarget();
+  if (!T){ const r=BC.renderSVG(enc, scaled(enc,S.scale,{interactive})); return {...r, modPx:S.x*S.scale, barH:S.h*S.scale, spareW:0}; }
+  const [W,H]=T, side=S.rot%180===0;
+  const w0=side?W:H, h0=side?H:W;                 // frame in the barcode's own (unrotated) orientation
+  const M=enc.total+2*S.quiet;
+  let modPx = S.outFrac ? w0/M : Math.floor(w0/M);
+  if (modPx<1 && !S.outFrac) throw new Error(`Too narrow: this barcode needs ${M} px across the bars (1 px per module) but the frame gives ${w0}. Make it ${side?'wider':'taller'}, shorten the data, or tick "Stretch bars".`);
+  if (modPx<0.5) throw new Error(`Too narrow even with stretching: under half a pixel per module.`);
+  const k=modPx/S.x;
+  let pad=Math.round(S.pad*k), fs=Math.max(10,Math.round(S.fs*k)), gap=Math.max(2,Math.round(S.gap*k));
+  const showText=S.text && (S.hrtOverride||enc.hrt);
+  const bt=(enc.bearer && S.bearer!=='none') ? 2*Math.max(2,Math.round(3*modPx)) : 0;
+  const avail=()=>h0-2*pad-(showText?gap+fs:0)-bt;
+  if (avail()<8) pad=0;
+  if (avail()<8 && showText){ fs=Math.max(6,Math.floor((h0-bt-8)*0.25)); gap=Math.round(fs*0.25); }
+  if (avail()<8) throw new Error(`Too short: only ${avail()} px left for bars after text and margins. Make the frame ${side?'taller':'wider'} or turn off the text.`);
+  const barH = S.outFit==='fill' ? avail() : Math.min(avail(), Math.round(S.h*k));
+  const r=BC.renderSVG(enc,{...opts(enc),x:modPx,h:barH,pad,fs,gap,transparent:true,interactive});
+  const ox=Math.floor((W-r.w)/2), oy=Math.floor((H-r.h)/2);
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`+
+    (S.transparent?'':`<rect width="${W}" height="${H}" fill="${S.bg}"/>`)+r.svg.replace('<svg ',`<svg x="${ox}" y="${oy}" `)+'</svg>';
+  return {svg,w:W,h:H,modules:M,modPx,barH,spareW:w0-Math.round(M*modPx)};
 }
 
 function opts(enc, extra={}){
@@ -792,12 +854,18 @@ function render(){
   catch(e){ ENC=null; stage.innerHTML=`<div class="err">${e.message.replace(/</g,'&lt;')}</div>`;
     $('#chips').innerHTML='<span class="chip bad">Not encodable</span>'; $('#kv').innerHTML=''; $('#lints').innerHTML=''; $('#tbody').innerHTML=''; $('#math').textContent=''; return; }
   const r=BC.renderSVG(ENC,opts(ENC,{interactive:true}));
-  stage.innerHTML=r.svg;
-  analyse(r);
+  let ex=null, exErr='';
+  try{ ex=exportSVG(ENC, S.showFrame); }catch(err){ exErr=err.message; }
+  stage.innerHTML = (S.showFrame && S.outMode!=='scale' && ex) ? ex.svg : r.svg;
+  $('#outInfo').innerHTML = ex
+    ? `Output <b>${ex.w} × ${ex.h} px</b> · ${+ex.modPx.toFixed(3)} px per module (${(ex.modPx/S.dpi*25.4).toFixed(3)} mm at ${S.dpi} dpi) · bars ${Math.round(ex.barH)} px tall`+
+      (S.outMode==='mm'?` · prints at ${S.outWmm} × ${S.outHmm} mm`:'')+(ex.spareW>0?` · ${ex.spareW} px spare width, split left/right`:'')
+    : `<span class="err">${exErr.replace(/</g,'&lt;')}</span>`;
+  analyse(r, ex);
   if (currentView==='batch') renderBatch();
 }
 
-function analyse(r){
+function analyse(r, ex){
   const e=ENC, chips=[], kv=[], lints=[];
   chips.push(`<span class="chip">${e.name}</span>`);
   if (e.kind==='c128'){
@@ -811,8 +879,9 @@ function analyse(r){
   kv.push(['Symbols',dataSyms],['Modules (incl. quiet)',r.modules],['Image size',`${r.w} × ${r.h} px`]);
   const physW=r.modules*S.xmm, mmPerPx=S.xmm/S.x;
   kv.push([`Width @ X=${S.xmm} mm`,`${physW.toFixed(1)} mm`],['Bar height @ X-dim',`${(S.h*mmPerPx).toFixed(1)} mm`]);
-  const dots=S.x*S.scale, effX=dots/S.dpi*25.4;
-  kv.push([`PNG X-dim @ ${S.dpi} dpi`,`${effX.toFixed(3)} mm (${(effX/0.0254).toFixed(1)} mil)`]);
+  const dots=ex?ex.modPx:S.x*S.scale, effX=dots/S.dpi*25.4;
+  if (ex) kv.push(['Export size',`${ex.w} × ${ex.h} px`]);
+  kv.push([`Export X-dim @ ${S.dpi} dpi`,`${effX.toFixed(3)} mm (${(effX/0.0254).toFixed(1)} mil)`]);
   const ideal=Math.max(1,Math.round(S.xmm/25.4*S.dpi));
   if (e.baselines){
     for (const [k,v] of Object.entries(e.baselines)) if (v>dataSyms) kv.push([`vs ${k}`,`${v} sym (−${(100*(v-dataSyms)/v).toFixed(0)}%)`]);
@@ -826,8 +895,13 @@ function analyse(r){
     if (lf>=lb) lints.push(['warn','Bars are lighter than background (inverted). Many scanners will not read this.']);
     else { const pcs=(lb-lf)/lb; lints.push([pcs<0.75?'warn':'ok',`Print contrast signal ≈ ${pcs.toFixed(2)} (luminance-based estimate).`]); }
   } else lints.push(['warn','Transparent background: contrast depends on what it is placed on.']);
-  if (Math.abs(dots-ideal)>0) lints.push(['warn',`For X=${S.xmm} mm at ${S.dpi} dpi, use ${ideal} dots/module (module px × scale). Currently ${dots}.`]);
-  else lints.push(['ok',`PNG module size matches the X-dimension target at ${S.dpi} dpi.`]);
+  if (S.outMode==='scale'){
+    if (Math.abs(dots-ideal)>0) lints.push(['warn',`For X=${S.xmm} mm at ${S.dpi} dpi, use ${ideal} dots/module (module px × scale). Currently ${dots}.`]);
+    else lints.push(['ok',`PNG module size matches the X-dimension target at ${S.dpi} dpi.`]);
+  } else if (ex){
+    if (ex.modPx%1) lints.push(['warn','Bars are stretched to fractional pixels: exact fill, but edges are anti-aliased. Untick "Stretch bars" for crisp edges.']);
+    if (ex.modPx<2) lints.push(['warn',`Only ${+ex.modPx.toFixed(2)} px per module. Fine on screen; on a printer this is ${effX.toFixed(3)} mm per bar, which may be too fine to scan.`]);
+  }
   if ((e.kind==='c39'||e.kind==='itf') && S.ratio<2.25) lints.push(['warn',`Wide:narrow ratio ${S.ratio} is low; 2.5–3 is safer.`]);
   if (S.ratio%1 && (e.kind==='c39'||e.kind==='itf')) lints.push(['warn','Fractional ratio gives non-integer bar widths; PNG edges will be anti-aliased.']);
   for (const i of e.info||[]) lints.push(['',i]);
@@ -869,7 +943,8 @@ async function pngWithDpi(blob,dpi){
 }
 function pngBlob(enc){
   return new Promise((res,rej)=>{
-    const r=svgFor(enc,S.scale), img=new Image();
+    let r; try{ r=exportSVG(enc); }catch(e){ rej(e); return; }
+    const img=new Image();
     img.onload=()=>{ const c=document.createElement('canvas'); c.width=r.w; c.height=r.h; const g=c.getContext('2d'); g.imageSmoothingEnabled=false; g.drawImage(img,0,0);
       c.toBlob(b=>b?pngWithDpi(b,S.dpi).then(res,rej):rej(new Error('PNG encode failed')),'image/png'); };
     img.onerror=()=>rej(new Error('SVG rasterise failed'));
@@ -888,9 +963,9 @@ function printSvgs(items, cols){
 }
 function printSingle(){ if (!ENC) return; addHistory(); printSvgs([{svg:BC.renderSVG(ENC,opts(ENC,{mmPerPx:S.xmm/S.x})).svg}],1); }
 
-$('#dlSvg').onclick=()=>{ if (!ENC) return; download(new Blob([svgFor(ENC).svg],{type:'image/svg+xml'}),fname('svg')); addHistory(); };
+$('#dlSvg').onclick=()=>{ if (!ENC) return; try{ download(new Blob([exportSVG(ENC).svg],{type:'image/svg+xml'}),fname('svg')); }catch(e){ toast(e.message); return; } addHistory(); };
 $('#dlPng').onclick=async()=>{ if (!ENC) return; try{ download(await pngBlob(ENC),fname('png')); addHistory(); }catch(e){ toast(e.message); } };
-$('#cpSvg').onclick=async()=>{ if (!ENC) return; toast(await copyText(svgFor(ENC).svg)?'SVG copied':'Copy blocked by browser'); addHistory(); };
+$('#cpSvg').onclick=async()=>{ if (!ENC) return; let t; try{ t=exportSVG(ENC).svg; }catch(e){ toast(e.message); return; } toast(await copyText(t)?'SVG copied':'Copy blocked by browser'); addHistory(); };
 $('#cpPng').onclick=async()=>{ if (!ENC) return; try{ const b=await pngBlob(ENC); await navigator.clipboard.write([new ClipboardItem({'image/png':b})]); toast('PNG copied'); addHistory(); }catch(e){ toast('Image clipboard not available here; use PNG download'); } };
 $('#prt').onclick=printSingle;
 $('#share').onclick=async()=>{ saveHash(); setTimeout(async()=>toast(await copyText(location.href)?'Link copied':'Copy blocked'),300); };
@@ -966,6 +1041,7 @@ $('#tabs').onclick=e=>{ const b=e.target.closest('button'); if (b) showView(b.da
 document.addEventListener('input',e=>{
   const el=e.target; if (!(el.id in DEFAULTS)) return;
   fromEl(el);
+  if (el.id==='outMode') syncVisibility();
   if (el.id==='sym'){ const mq={ean13:11,upca:9,ean8:7}[S.sym]||10; if (S.quiet<mq){ S.quiet=mq; $('#quiet').value=mq; } syncVisibility(); }
   if (el.id==='batch'||el.id==='cols'){ renderBatch(); saveHash(); return; }
   render();
