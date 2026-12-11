@@ -76,6 +76,10 @@ tr.k-switch td:first-child,tr.k-fnc td:first-child{box-shadow:inset 3px 0 var(--
 .hist li:hover{background:var(--accent-soft)}
 .hist .t{font-size:11px;color:var(--muted);min-width:118px}
 .hist .s{font-size:11px;color:var(--accent);min-width:90px}
+.hist .k{font-size:11px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.hist .k.batch{color:var(--accent);border-color:currentColor}
+.hist .x{margin-left:auto;border:0;background:none;color:var(--muted);cursor:pointer;font-size:16px;padding:0 6px}
+.hist .x:hover{color:var(--bad)}
 .hist .d{font-family:var(--mono);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .muted{color:var(--muted);font-size:12px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
@@ -288,7 +292,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:12px;margin-bottom:8
 <div class="col">
   <section class="panel">
     <h2>History <button class="b" id="histClear" style="float:right;margin-top:-6px">Clear</button></h2>
-    <p class="muted">Saved on export, copy or print. Stored only in this browser.</p>
+    <p class="muted">Single barcodes and batches are saved when you export, copy or print them, with the settings used at the time. Click one to restore it. Stored only in this browser.</p>
+    <div class="zoombar" id="histFilter" style="margin:0 0 8px"><button data-f="all" class="on">All</button><button data-f="single">Single</button><button data-f="batch">Batch</button></div>
     <ul class="hist" id="hist"></ul>
   </section>
 </div>
@@ -1001,12 +1006,12 @@ function printSvgs(items, cols){
   window.addEventListener('afterprint',done);
   setTimeout(()=>window.print(),50);
 }
-function printSingle(){ if (!ENC) return; addHistory(); printSvgs([{svg:BC.renderSVG(ENC,opts(ENC,{mmPerPx:S.xmm/S.x})).svg}],1); }
+function printSingle(){ if (!ENC) return; addHistory('print'); printSvgs([{svg:BC.renderSVG(ENC,opts(ENC,{mmPerPx:S.xmm/S.x})).svg}],1); }
 
-$('#dlSvg').onclick=()=>{ if (!ENC) return; try{ download(new Blob([exportSVG(ENC).svg],{type:'image/svg+xml'}),fname('svg')); }catch(e){ toast(e.message); return; } addHistory(); };
-$('#dlPng').onclick=async()=>{ if (!ENC) return; try{ download(await pngBlob(ENC),fname('png')); addHistory(); }catch(e){ toast(e.message); } };
-$('#cpSvg').onclick=async()=>{ if (!ENC) return; let t; try{ t=exportSVG(ENC).svg; }catch(e){ toast(e.message); return; } toast(await copyText(t)?'SVG copied':'Copy blocked by browser'); addHistory(); };
-$('#cpPng').onclick=async()=>{ if (!ENC) return; try{ const b=await pngBlob(ENC); await navigator.clipboard.write([new ClipboardItem({'image/png':b})]); toast('PNG copied'); addHistory(); }catch(e){ toast('Image clipboard not available here; use PNG download'); } };
+$('#dlSvg').onclick=()=>{ if (!ENC) return; try{ download(new Blob([exportSVG(ENC).svg],{type:'image/svg+xml'}),fname('svg')); }catch(e){ toast(e.message); return; } addHistory('SVG'); };
+$('#dlPng').onclick=async()=>{ if (!ENC) return; try{ download(await pngBlob(ENC),fname('png')); addHistory('PNG'); }catch(e){ toast(e.message); } };
+$('#cpSvg').onclick=async()=>{ if (!ENC) return; let t; try{ t=exportSVG(ENC).svg; }catch(e){ toast(e.message); return; } toast(await copyText(t)?'SVG copied':'Copy blocked by browser'); addHistory('copy SVG'); };
+$('#cpPng').onclick=async()=>{ if (!ENC) return; try{ const b=await pngBlob(ENC); await navigator.clipboard.write([new ClipboardItem({'image/png':b})]); toast('PNG copied'); addHistory('copy PNG'); }catch(e){ toast('Image clipboard not available here; use PNG download'); } };
 $('#prt').onclick=printSingle;
 $('#share').onclick=async()=>{ saveHash(); setTimeout(async()=>toast(await copyText(location.href)?'Link copied':'Copy blocked'),300); };
 document.addEventListener('keydown',e=>{
@@ -1101,6 +1106,7 @@ async function batchDownload(fmt){
       download(makeZip(files), `barcodes_${S.sym}_${files.length}_${fmt}.zip`);
     }
     $('#modal').classList.remove('on'); toast(`${files.length} ${fmt.toUpperCase()} file(s) downloaded`);
+    addBatchHistory(fmt.toUpperCase()+(sep?' files':' ZIP'), files.length);
   }catch(e){ $('#modal').classList.remove('on'); toast(e.message); }
   finally{ batchBusy=false; }
 }
@@ -1122,11 +1128,12 @@ function renderBatch(){
 $('#batchPrint').onclick=()=>{
   const k=S.xmm/S.x, items=[];
   for (const {d,cap} of batchItems()){ try{ const e=BC.encode(S.sym,d,S); items.push({svg:BC.renderSVG(e,opts(e,{mmPerPx:k})).svg,cap}); }catch(err){} }
-  if (items.length) printSvgs(items,Math.max(1,S.cols|0));
+  if (items.length){ addBatchHistory('print', items.length); printSvgs(items,Math.max(1,S.cols|0)); }
 };
 $('#batchSvg').onclick=()=>{
   const cells=[]; for (const {d} of batchItems()){ try{ const e=BC.encode(S.sym,d,S); cells.push(BC.renderSVG(e,opts(e))); }catch(err){} }
   if (!cells.length) return;
+  addBatchHistory('sheet SVG', cells.length);
   const cols=Math.max(1,S.cols|0), cw=Math.max(...cells.map(c=>c.w)), chh=Math.max(...cells.map(c=>c.h)), g=16;
   const rows=Math.ceil(cells.length/cols), W=cols*cw+(cols+1)*g, H=rows*chh+(rows+1)*g;
   const inner=cells.map((c,i)=>{ const x=g+(i%cols)*(cw+g)+(cw-c.w)/2, y=g+Math.floor(i/cols)*(chh+g);
@@ -1144,14 +1151,41 @@ $('#seqGen').onclick=()=>{
 /* ---- history ---- */
 const HKEY='barcodeWorkbench.history';
 function getHist(){ try{ return JSON.parse(localStorage.getItem(HKEY))||[]; }catch(e){ return []; } }
-function addHistory(){
-  try{ const h=getHist().filter(x=>!(x.sym===S.sym&&x.data===S.data)); h.unshift({sym:S.sym,data:S.data,t:Date.now()}); localStorage.setItem(HKEY,JSON.stringify(h.slice(0,50))); }catch(e){}
+function snapshot(){ const o={...S}; delete o.data; delete o.batch; return o; }
+function putHist(entry, same){
+  let h=getHist().filter(x=>!same(x)); h.unshift(entry); h=h.slice(0,50);
+  for (;;){ try{ localStorage.setItem(HKEY,JSON.stringify(h)); return; }catch(e){ if (h.length<=1) return; h=h.slice(0,Math.floor(h.length*0.7)); } }
 }
+function addHistory(action='export'){
+  putHist({kind:'single',sym:S.sym,data:S.data,action,settings:snapshot(),t:Date.now()},
+    x=>(x.kind||'single')==='single' && x.sym===S.sym && x.data===S.data);
+}
+function addBatchHistory(action, count){
+  putHist({kind:'batch',sym:S.sym,batch:S.batch,count,action,settings:snapshot(),t:Date.now()},
+    x=>x.kind==='batch' && x.sym===S.sym && x.batch===S.batch);
+}
+let histFilter='all';
 function renderHist(){
-  const h=getHist();
-  $('#hist').innerHTML=h.length?h.map((x,i)=>`<li data-i="${i}"><span class="t">${new Date(x.t).toLocaleString()}</span><span class="s">${x.sym}</span><span class="d">${x.data.replace(/</g,'&lt;')}</span></li>`).join(''):'<li class="muted">Nothing yet.</li>';
+  const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const rows=getHist().map((x,i)=>({...x,i,kind:x.kind||'single'})).filter(x=>histFilter==='all'||x.kind===histFilter);
+  $('#hist').innerHTML=rows.length?rows.map(x=>{
+    let d;
+    if (x.kind==='batch'){ const L=x.batch.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.split('\t')[0]); d=`${x.count??L.length} items: ${L[0]||''}${L.length>1?' … '+L[L.length-1]:''}`; }
+    else d=x.data;
+    return `<li data-i="${x.i}"><span class="t">${new Date(x.t).toLocaleString()}</span><span class="k ${x.kind}">${x.kind==='batch'?'Batch':'Single'}${x.action?' · '+esc(x.action):''}</span><span class="s">${esc(x.sym)}</span><span class="d">${esc(d)}</span><button class="x" data-del="${x.i}" title="Remove">×</button></li>`;
+  }).join(''):'<li class="muted">Nothing yet.</li>';
 }
-$('#hist').onclick=e=>{ const li=e.target.closest('li[data-i]'); if (!li) return; const x=getHist()[+li.dataset.i]; S.sym=x.sym; S.data=x.data; toForm(); showView('single'); render(); };
+$('#hist').onclick=e=>{
+  const del=e.target.closest('[data-del]');
+  if (del){ const h=getHist(); h.splice(+del.dataset.del,1); try{ localStorage.setItem(HKEY,JSON.stringify(h)); }catch(err){} renderHist(); return; }
+  const li=e.target.closest('li[data-i]'); if (!li) return;
+  const x=getHist()[+li.dataset.i]; if (!x) return;
+  if (x.settings) Object.assign(S,sanitize(x.settings));
+  S.sym=x.sym;
+  if (x.kind==='batch'){ S.batch=x.batch; toForm(); showView('batch'); render(); toast(`Restored batch of ${x.count??'?'} items`); }
+  else { S.data=x.data; toForm(); showView('single'); render(); }
+};
+$('#histFilter').onclick=e=>{ const b=e.target.closest('button'); if (!b) return; histFilter=b.dataset.f; $$('#histFilter button').forEach(x=>x.classList.toggle('on',x===b)); renderHist(); };
 $('#histClear').onclick=()=>{ try{ localStorage.removeItem(HKEY); }catch(e){} renderHist(); };
 
 /* ---- views ---- */
