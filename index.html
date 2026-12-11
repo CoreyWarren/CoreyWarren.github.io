@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Barcode Workbench</title>
+<meta name="claude:search" content="An offline barcode generator focused on Code 128, with GS1-128, Code 39, EAN-13, EAN-8, UPC-A and ITF-14 support. Type data and see a live barcode preview with a symbol-by-symbol breakdown, checksum math and decode verification. Includes batch label sheets, print sizing and SVG or PNG export.">
+
+<style>
+:root{--bg:#f5f6f8;--panel:#fff;--ink:#1b1f24;--muted:#5d6670;--line:#dde1e6;--accent:#2f6fde;--accent-soft:rgba(47,111,222,.14);--ok:#1d8a4e;--bad:#c4372f;--warn:#a8701a;--field:#fff;--mono:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#111316;--panel:#1a1d21;--ink:#e6e8eb;--muted:#9aa3ad;--line:#2c3137;--accent:#6c9cff;--accent-soft:rgba(108,156,255,.16);--ok:#3cc27a;--bad:#ff6b61;--warn:#e0a84a;--field:#131619}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header h1{font-size:15px;margin:0;font-weight:650;letter-spacing:.2px}
+header .sub{color:var(--muted);font-size:12px}
+.tabs{display:flex;gap:2px;margin-left:auto;background:var(--bg);padding:3px;border-radius:8px;border:1px solid var(--line)}
+.tabs button{border:0;background:transparent;color:var(--muted);padding:5px 12px;border-radius:6px;cursor:pointer;font:inherit}
+.tabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+main{display:grid;grid-template-columns:350px minmax(0,1fr);gap:16px;padding:16px;max-width:1440px;margin:0 auto}
+@media (max-width:880px){main{grid-template-columns:1fr}}
+.view{display:none}.view.on{display:contents}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.panel h2{font-size:12px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin:0 0 10px;font-weight:600}
+.panel+.panel{margin-top:14px}
+.col{min-width:0}
+label.f{display:block;margin:0 0 10px}
+label.f>span{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+input[type=text],input[type=number],select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+textarea{font-family:var(--mono);font-size:13px;resize:vertical}
+input[type=color]{width:100%;height:32px;border:1px solid var(--line);border-radius:6px;background:var(--field);padding:2px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+.chk{display:flex;align-items:center;gap:7px;margin:0 0 9px;font-size:13px;cursor:pointer}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+button.b{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--field);color:var(--ink);padding:6px 11px;border-radius:6px;cursor:pointer}
+button.b:hover{border-color:var(--accent)}
+button.b.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.examples{display:flex;flex-wrap:wrap;gap:5px;margin:-2px 0 10px}
+.examples button{font:12px var(--mono);border:1px dashed var(--line);background:transparent;color:var(--muted);padding:2px 7px;border-radius:5px;cursor:pointer}
+.examples button:hover{color:var(--accent);border-color:var(--accent)}
+.stage{display:flex;align-items:center;justify-content:center;min-height:220px;padding:24px;border-radius:8px;overflow:auto;
+ background-color:var(--bg);background-image:linear-gradient(45deg,rgba(128,128,128,.08) 25%,transparent 25%,transparent 75%,rgba(128,128,128,.08) 75%),linear-gradient(45deg,rgba(128,128,128,.08) 25%,transparent 25%,transparent 75%,rgba(128,128,128,.08) 75%);background-size:16px 16px;background-position:0 0,8px 8px}
+.stage svg{max-width:none;display:block;box-shadow:0 1px 6px rgba(0,0,0,.12)}
+.hlr{fill:transparent;cursor:crosshair}.hlr.on{fill:rgba(47,111,222,.30)}
+.err{color:var(--bad);font-family:var(--mono);font-size:13px;white-space:pre-wrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.chip.ok{color:var(--ok);border-color:currentColor}.chip.bad{color:var(--bad);border-color:currentColor}.chip.warn{color:var(--warn);border-color:currentColor}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 16px;margin-bottom:12px}
+.kv div{font-size:12px;color:var(--muted)}.kv b{display:block;font-size:15px;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.lints{margin:0 0 10px;padding-left:18px;font-size:13px}.lints li{margin:2px 0}
+.lints li.warn{color:var(--warn)}.lints li.ok{color:var(--ok)}
+.tblwrap{max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{padding:4px 8px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--panel);color:var(--muted);font-weight:600}
+td.m{font-family:var(--mono)}
+tr.on td{background:var(--accent-soft)}
+tr.k-start td:first-child,tr.k-stop td:first-child,tr.k-check td:first-child{box-shadow:inset 3px 0 var(--muted)}
+tr.k-switch td:first-child,tr.k-fnc td:first-child{box-shadow:inset 3px 0 var(--warn)}
+.math{font-family:var(--mono);font-size:12px;color:var(--muted);word-break:break-all;margin:8px 0 0}
+.grid{display:grid;gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px;overflow:hidden}
+.card svg{max-width:100%;height:auto}
+.card .cap{font-size:12px;color:#333;font-family:var(--mono);text-align:center;word-break:break-all}
+.card .err{font-size:12px}
+.hist{list-style:none;margin:0;padding:0}
+.hist li{display:flex;gap:10px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.hist li:hover{background:var(--accent-soft)}
+.hist .t{font-size:11px;color:var(--muted);min-width:118px}
+.hist .s{font-size:11px;color:var(--accent);min-width:90px}
+.hist .d{font-family:var(--mono);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.muted{color:var(--muted);font-size:12px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:8px 14px;border-radius:7px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast.on{opacity:1}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:4px 0 18px}
+details summary{cursor:pointer;color:var(--muted);font-size:12px;margin-bottom:8px}
+#printRoot{display:none}
+@media print{
+ body.printing>*:not(#printRoot){display:none!important}
+ body.printing #printRoot{display:block}
+ #printRoot .pgrid{display:grid;gap:6mm}
+ #printRoot .pcell{display:flex;flex-direction:column;align-items:center;break-inside:avoid;font:10px monospace}
+ @page{margin:10mm}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Barcode Workbench</h1>
+  <span class="sub">Code 128 · GS1-128 · Code 39 · EAN/UPC · ITF — offline, single file</span>
+  <nav class="tabs" id="tabs">
+    <button data-v="single" class="on">Single</button>
+    <button data-v="batch">Batch</button>
+    <button data-v="history">History</button>
+  </nav>
+</header>
+
+<main>
+<!-- ===================== CONTROLS (shared) ===================== -->
+<div class="col" id="controls">
+  <section class="panel">
+    <h2>Presets</h2>
+    <label class="f"><span>Apply a preset (changes only the settings it contains)</span>
+      <select id="presetSel"></select></label>
+    <div class="row" style="grid-template-columns:1fr auto">
+      <input type="text" id="presetName" placeholder="Name for current settings" spellcheck="false">
+      <button class="b" id="presetSave">Save</button>
+    </div>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" id="presetIncData" checked> Include data and batch list when saving</label>
+    <div class="btns">
+      <button class="b" id="presetDel">Delete selected</button>
+      <button class="b" id="presetExport">Export presets file</button>
+      <button class="b" id="presetCopy">Copy presets file</button>
+      <button class="b" id="presetImport">Import file…</button>
+      <button class="b" id="resetAll">Reset to defaults</button>
+      <input type="file" id="presetFileIn" accept=".js,.json,application/json,text/javascript" hidden>
+    </div>
+    <p class="muted" id="presetStatus" style="margin:8px 0 0"></p>
+  </section>
+  <section class="panel">
+    <h2>Symbology &amp; data</h2>
+    <label class="f"><span>Symbology</span>
+      <select id="sym">
+        <optgroup label="Code 128">
+          <option value="c128">Code 128 — auto (optimal A/B/C)</option>
+          <option value="c128a">Code 128 — force set A</option>
+          <option value="c128b">Code 128 — force set B</option>
+          <option value="c128c">Code 128 — force set C</option>
+          <option value="gs1">GS1-128 (from AIs)</option>
+        </optgroup>
+        <optgroup label="Other">
+          <option value="c39">Code 39</option>
+          <option value="c39x">Code 39 Full ASCII</option>
+          <option value="ean13">EAN-13</option>
+          <option value="ean8">EAN-8</option>
+          <option value="upca">UPC-A</option>
+          <option value="itf">ITF (Interleaved 2 of 5)</option>
+          <option value="itf14">ITF-14</option>
+        </optgroup>
+      </select>
+    </label>
+    <label class="f" id="dataWrap"><span id="dataLabel">Data</span>
+      <textarea id="data" rows="2" spellcheck="false"></textarea>
+    </label>
+    <div class="examples" id="examples"></div>
+    <label class="chk" data-for="c128 c128a c128b c128c"><input type="checkbox" id="esc"> Escapes: <code>\n \t \r \\ \G \xHH {FNC1} {FNC2} {FNC3}</code></label>
+    <label class="chk" data-for="c39 c39x"><input type="checkbox" id="c39check"> Mod-43 check character</label>
+    <div class="row" data-for="c39 c39x itf itf14">
+      <label class="f"><span>Wide : narrow ratio</span><input type="number" id="ratio" min="2" max="3" step="0.25"></label>
+      <label class="f" data-for="itf itf14"><span>Bearer bars</span>
+        <select id="bearer"><option value="none">None</option><option value="tb">Top + bottom</option><option value="frame">Full frame</option></select></label>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Geometry</h2>
+    <div class="row3">
+      <label class="f"><span>Module (px)</span><input type="number" id="x" min="1" max="12" step="1"></label>
+      <label class="f"><span>Bar height (px)</span><input type="number" id="h" min="10" max="600" step="1"></label>
+      <label class="f"><span>Quiet zone (X)</span><input type="number" id="quiet" min="0" max="40" step="1"></label>
+    </div>
+    <div class="row3">
+      <label class="f"><span>Padding (px)</span><input type="number" id="pad" min="0" max="80" step="1"></label>
+      <label class="f"><span>Rotation</span><select id="rot"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
+      <label class="f"><span>X-dim (mm)</span><input type="number" id="xmm" min="0.1" max="2" step="0.01"></label>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Text &amp; colour</h2>
+    <label class="chk"><input type="checkbox" id="text"> Human-readable text</label>
+    <div class="row">
+      <label class="f"><span>Font size (px)</span><input type="number" id="fs" min="6" max="60" step="1"></label>
+      <label class="f"><span>Text gap (px)</span><input type="number" id="gap" min="0" max="40" step="1"></label>
+    </div>
+    <label class="f"><span>Override text (blank = automatic)</span><input type="text" id="hrtOverride" spellcheck="false"></label>
+    <div class="row">
+      <label class="f"><span>Bars</span><input type="color" id="fg"></label>
+      <label class="f"><span>Background</span><input type="color" id="bg"></label>
+    </div>
+    <label class="chk"><input type="checkbox" id="transparent"> Transparent background</label>
+  </section>
+
+  <section class="panel">
+    <h2>Export</h2>
+    <div class="row">
+      <label class="f"><span>PNG scale ×</span><input type="number" id="scale" min="1" max="16" step="1"></label>
+      <label class="f"><span>PNG DPI tag</span><input type="number" id="dpi" min="72" max="1200" step="1"></label>
+    </div>
+    <div class="btns">
+      <button class="b pri" id="dlSvg">SVG</button>
+      <button class="b pri" id="dlPng">PNG</button>
+      <button class="b" id="cpSvg">Copy SVG</button>
+      <button class="b" id="cpPng">Copy PNG</button>
+      <button class="b" id="prt">Print at X-dim</button>
+      <button class="b" id="share">Copy link</button>
+    </div>
+    <p class="muted" style="margin:8px 0 0">Shortcuts: Ctrl+S SVG · Ctrl+Shift+S PNG · Ctrl+P print. Settings live in the URL hash, so a bookmark restores this exact barcode.</p>
+  </section>
+</div>
+
+<!-- ===================== SINGLE VIEW ===================== -->
+<div class="view on" data-view="single">
+<div class="col">
+  <section class="panel">
+    <h2>Preview</h2>
+    <div class="stage" id="stage"></div>
+    <div id="hoverInfo" class="muted" style="min-height:18px;margin-top:6px"></div>
+  </section>
+  <section class="panel">
+    <h2>Analysis</h2>
+    <div class="chips" id="chips"></div>
+    <div class="kv" id="kv"></div>
+    <ul class="lints" id="lints"></ul>
+    <details open><summary>Symbol breakdown (hover rows or bars)</summary>
+      <div class="tblwrap"><table><thead><tr><th>#</th><th>Set</th><th>Value</th><th>Meaning</th><th>Widths</th><th>Modules</th></tr></thead><tbody id="tbody"></tbody></table></div>
+      <div class="math" id="math"></div>
+    </details>
+  </section>
+</div>
+</div>
+
+<!-- ===================== BATCH VIEW ===================== -->
+<div class="view" data-view="batch">
+<div class="col">
+  <section class="panel">
+    <h2>Batch</h2>
+    <label class="f"><span>One value per line. Optional caption after a TAB. Uses the symbology and settings on the left.</span>
+      <textarea id="batch" rows="7" spellcheck="false"></textarea></label>
+    <div class="row3">
+      <label class="f"><span>Columns</span><input type="number" id="cols" min="1" max="8" step="1"></label>
+      <label class="f"><span>Sequence start</span><input type="text" id="seqStart" placeholder="e.g. SKU-0001"></label>
+      <label class="f"><span>Count</span><input type="number" id="seqCount" min="1" max="1000" value="20"></label>
+    </div>
+    <div class="btns">
+      <button class="b" id="seqGen">Generate sequence</button>
+      <button class="b pri" id="batchPrint">Print sheet</button>
+      <button class="b" id="batchSvg">Download sheet SVG</button>
+      <span class="muted" id="batchStat" style="align-self:center"></span>
+    </div>
+  </section>
+  <section class="panel"><div class="grid" id="batchGrid"></div></section>
+</div>
+</div>
+
+<!-- ===================== HISTORY VIEW ===================== -->
+<div class="view" data-view="history">
+<div class="col">
+  <section class="panel">
+    <h2>History <button class="b" id="histClear" style="float:right;margin-top:-6px">Clear</button></h2>
+    <p class="muted">Saved on export, copy or print. Stored only in this browser.</p>
+    <ul class="hist" id="hist"></ul>
+  </section>
+</div>
+</div>
+</main>
+<footer id="foot"></footer>
+<div id="printRoot"></div>
+<div class="toast" id="toast"></div>
+
+<!-- ===================== CORE (no DOM) ===================== -->
+<!-- Optional: barcode-presets.js in the same folder. Missing file is fine. -->
+<script>window.__presetFile='pending';</script>
+<script src="barcode-presets.js" onload="window.__presetFile='loaded'" onerror="window.__presetFile='missing'"></script>
+<script id="core">
+'use strict';
+const BC = (() => {
+
+/* ---------- Code 128 pattern table: values 0..105, 106 = stop ---------- */
+const C128 = ['212222','222122','222221','121223','121322','131222','122213','122312','132212','221213',
+'221312','231212','112232','122132','122231','113222','123122','123221','223211','221132',
+'221231','213212','223112','312131','311222','321122','321221','312212','322112','322211',
+'212123','212321','232121','111323','131123','131321','112313','132113','132311','211313',
+'231113','231311','112133','112331','132131','113123','113321','133121','313121','211331',
+'231131','213113','213311','213131','311123','311321','331121','312113','312311','332111',
+'314111','221411','431111','111224','111422','121124','121421','141122','141221','112214',
+'112412','122114','122411','142112','142211','241211','221114','413111','241112','134111',
+'111242','121142','121241','114212','124112','124211','411212','421112','421211','212141',
+'214121','412121','111143','111341','131141','114113','114311','411113','411311','113141',
+'114131','311141','411131','211412','211214','211232','2331112'];
+const C128_REV = new Map(C128.slice(0,106).map((p,i)=>[p,i]));
+const SETN = 'ABC';
+
+function valIn(set, c){
+  if (set===0){ if (c>=0 && c<32) return c+64; if (c>=32 && c<96) return c-32; return -1; }
+  if (set===1){ if (c>=32 && c<128) return c-32; return -1; }
+  return -1;
+}
+function charLabel(c){
+  const names={0:'NUL',9:'TAB',10:'LF',13:'CR',27:'ESC',28:'FS',29:'GS',30:'RS',31:'US',32:'space',127:'DEL'};
+  if (names[c]) return names[c];
+  if (c<32) return '^'+String.fromCharCode(c+64);
+  if (c>=128 && c<160) return 'x'+c.toString(16).toUpperCase();
+  return String.fromCharCode(c);
+}
+
+/* Parse user text into tokens: bytes 0..255 or 'F1'/'F2'/'F3'. */
+function parseEscapes(s, on){
+  const out=[];
+  for (let i=0;i<s.length;i++){
+    if (on){
+      const m = /^\{FNC([123])\}/.exec(s.slice(i,i+6));
+      if (m){ out.push('F'+m[1]); i+=5; continue; }
+      if (s[i]==='\\' && i+1<s.length){
+        const n=s[i+1], map={n:10,r:13,t:9,'\\':92,G:29};
+        if (n in map){ out.push(map[n]); i++; continue; }
+        if (n==='x' && /^[0-9a-fA-F]{2}$/.test(s.slice(i+2,i+4))){ out.push(parseInt(s.slice(i+2,i+4),16)); i+=3; continue; }
+      }
+    }
+    const cp=s.codePointAt(i);
+    if (cp>255) throw new Error(`"${String.fromCodePoint(cp)}" (U+${cp.toString(16).toUpperCase().padStart(4,'0')}) is outside Latin-1. Code 128 can only carry bytes 0–255.`);
+    out.push(cp);
+  }
+  return out;
+}
+
+/* Shortest-path optimiser over (position, code set). Exact minimum symbol count. */
+function c128Optimize(tokens, {allowed=[0,1,2], shift=true}={}){
+  const n=tokens.length, INF=1e9;
+  const mk=v=>Array.from({length:n+1},()=>[v,v,v]);
+  const arr=mk(INF), arrB=mk(null), sw=mk(INF), swB=mk(null);
+  const isD=t=>typeof t==='number' && t>=48 && t<=57;
+  const SWV=[[null,100,99],[101,null,99],[101,100,null]];
+  for (const s of allowed){ arr[0][s]=1; arrB[0][s]={start:true,syms:[{v:103+s,label:'Start '+SETN[s],set:s,kind:'start'}]}; }
+  for (let p=0;p<=n;p++){
+    for (const t of allowed){
+      sw[p][t]=arr[p][t]; swB[p][t]={from:t,sym:null};
+      for (const s of allowed){
+        if (s!==t && arr[p][s]+1<sw[p][t]){ sw[p][t]=arr[p][s]+1; swB[p][t]={from:s,sym:{v:SWV[s][t],label:'Code '+SETN[t],set:s,kind:'switch'}}; }
+      }
+    }
+    if (p===n) break;
+    const tok=tokens[p];
+    for (const s of allowed){
+      const base=sw[p][s]; if (base>=INF) continue;
+      const relax=(q,cost,syms)=>{ if (q<=n && base+cost<arr[q][s]){ arr[q][s]=base+cost; arrB[q][s]={p,s,syms}; } };
+      if (s===2){
+        if (tok==='F1') relax(p+1,1,[{v:102,label:'FNC1',set:2,kind:'fnc'}]);
+        else if (isD(tok) && isD(tokens[p+1])){ const v=(tok-48)*10+(tokens[p+1]-48); relax(p+2,1,[{v,label:'"'+String(v).padStart(2,'0')+'"',set:2,kind:'data'}]); }
+      } else if (typeof tok==='string'){
+        relax(p+1,1,[{v:{F1:102,F2:97,F3:96}[tok],label:tok.replace('F','FNC'),set:s,kind:'fnc'}]);
+      } else {
+        let v=valIn(s,tok);
+        if (v>=0) relax(p+1,1,[{v,label:charLabel(tok),set:s,kind:'data'}]);
+        else if (tok>=128 && (v=valIn(s,tok-128))>=0)
+          relax(p+1,2,[{v:s===0?101:100,label:'FNC4 (+128)',set:s,kind:'fnc'},{v,label:charLabel(tok),set:s,kind:'data'}]);
+        const o=1-s;
+        if (shift && allowed.includes(o)){
+          const v2=valIn(o,tok);
+          if (v2>=0) relax(p+1,2,[{v:98,label:'Shift → '+SETN[o],set:s,kind:'switch'},{v:v2,label:charLabel(tok),set:o,kind:'data'}]);
+        }
+      }
+    }
+  }
+  let best=-1;
+  for (const s of allowed) if (arr[n][s]<INF && (best<0 || arr[n][s]<arr[n][best])) best=s;
+  if (best<0){
+    let far=0; for (let p=0;p<=n;p++) if (arr[p].some(c=>c<INF)) far=p;
+    const t=tokens[far];
+    const what = typeof t==='string' ? t.replace('F','FNC') : (t>=48&&t<=57 ? 'an unpaired digit' : `"${charLabel(t)}" (0x${t.toString(16).toUpperCase().padStart(2,'0')})`);
+    const setNames=allowed.map(s=>SETN[s]).join('/');
+    throw new Error(`Cannot encode ${what} at position ${far+1} using set ${setNames} only.`);
+  }
+  const list=[]; let p=n, s=best;
+  for(;;){
+    const b=arrB[p][s];
+    list.unshift(...b.syms);
+    if (b.start) break;
+    const sb=swB[b.p][b.s];
+    if (sb.sym) list.unshift(sb.sym);
+    p=b.p; s=sb.from;
+  }
+  return list;
+}
+
+function c128Assemble(syms){
+  const vals=syms.map(x=>x.v);
+  let sum=vals[0]; const terms=[String(vals[0])];
+  for (let i=1;i<vals.length;i++){ sum+=i*vals[i]; terms.push(`${i}×${vals[i]}`); }
+  const chk=sum%103;
+  const all=syms.concat([{v:chk,label:'Check digit',set:null,kind:'check'},{v:106,label:'Stop',set:null,kind:'stop'}]);
+  const rects=[], widths=[]; let x=0;
+  all.forEach(sy=>{
+    const pat=C128[sy.v]; sy.pattern=pat; sy.from=x;
+    for (let k=0;k<pat.length;k++){ const w=+pat[k]; widths.push(w); if (k%2===0) rects.push({x,w}); x+=w; }
+    sy.to=x;
+  });
+  return {syms:all, rects, widths, total:x, checksum:{sum,chk,math:`${terms.join(' + ')} = ${sum};  ${sum} mod 103 = ${chk}`}};
+}
+
+/* Independent decoder: widths -> tokens. Used to verify every encode. */
+function c128Decode(widths){
+  const vals=[]; let i=0;
+  while (i<widths.length){
+    if (widths.length-i===7){ if (widths.slice(i).join('')!=='2331112') throw new Error('Bad stop pattern'); i+=7; break; }
+    const pat=widths.slice(i,i+6).join(''), v=C128_REV.get(pat);
+    if (v===undefined) throw new Error(`Unknown pattern ${pat} at element ${i}`);
+    vals.push(v); i+=6;
+  }
+  if (i!==widths.length) throw new Error('Trailing elements after stop');
+  if (vals[0]<103) throw new Error('No start symbol');
+  const chk=vals.pop();
+  let sum=vals[0]; for (let k=1;k<vals.length;k++) sum+=k*vals[k];
+  if (sum%103!==chk) throw new Error(`Checksum mismatch: computed ${sum%103}, found ${chk}`);
+  let set=vals[0]-103, shiftNext=false, fnc4=false; const out=[];
+  for (let k=1;k<vals.length;k++){
+    const v=vals[k], cur=shiftNext ? 1-set : set; shiftNext=false;
+    if (cur===2){
+      if (v<100){ out.push(48+Math.floor(v/10),48+v%10); }
+      else if (v===100) set=1; else if (v===101) set=0; else if (v===102) out.push('F1');
+      else throw new Error('Invalid value in set C: '+v);
+      continue;
+    }
+    if (v<96){ let c = cur===0 ? (v<64 ? v+32 : v-64) : v+32; if (fnc4){ c+=128; fnc4=false; } out.push(c); }
+    else if (v===96) out.push('F3'); else if (v===97) out.push('F2');
+    else if (v===98) shiftNext=true; else if (v===99) set=2;
+    else if (v===100){ if (cur===0) set=1; else fnc4=true; }
+    else if (v===101){ if (cur===0) fnc4=true; else set=0; }
+    else if (v===102) out.push('F1');
+  }
+  return out;
+}
+
+function tokensToText(tokens){
+  return tokens.map(t=>typeof t==='string'?'':(t>=32 && t!==127 && !(t>=128&&t<160) ? String.fromCharCode(t) : '')).join('');
+}
+
+const C128_MODES={c128:{allowed:[0,1,2],shift:true},c128a:{allowed:[0],shift:false},c128b:{allowed:[1],shift:false},c128c:{allowed:[2],shift:false}};
+
+function encodeC128(tokens, mode, hrt){
+  const syms=c128Optimize(tokens, C128_MODES[mode]);
+  const a=c128Assemble(syms);
+  const enc={name:'Code 128', kind:'c128', ...a, tokens, hrt: hrt ?? tokensToText(tokens), minQuiet:10, info:[]};
+  // comparison against single-set baselines
+  if (mode==='c128' || mode==='gs1'){
+    const base={};
+    for (const [k,o] of [['B only',{allowed:[1],shift:false}],['A only',{allowed:[0],shift:false}],['B+shift (no C)',{allowed:[0,1],shift:true}]]){
+      try{ base[k]=c128Optimize(tokens,o).length+2; }catch(e){}
+    }
+    enc.baselines=base;
+  }
+  return enc;
+}
+
+/* ---------- GS1-128 ---------- */
+const GS1_FIXED={'00':18,'01':14,'02':14,'03':14,'04':16,'11':6,'12':6,'13':6,'14':6,'15':6,'16':6,'17':6,'18':6,'19':6,'20':2};
+const GS1_NAMES={'00':'SSCC','01':'GTIN','02':'Content GTIN','10':'Batch/Lot','11':'Production date','13':'Packaging date','15':'Best before','17':'Expiry','20':'Variant','21':'Serial','22':'CPV','30':'Count','37':'Count of items','400':'Customer PO','410':'Ship-to GLN','414':'Location GLN','420':'Ship-to postal','422':'Origin country','8005':'Price per unit','90':'Internal','91':'Company internal'};
+function gtinCheck(s){ let sum=0; for (let i=s.length-1,w=3;i>=0;i--,w=4-w) sum+=(+s[i])*w; return (10-sum%10)%10; }
+function gs1FixedLen(ai){
+  if (/^3[1-6]\d\d$/.test(ai)) return 6;
+  if (/^41\d$/.test(ai)) return 13;
+  return GS1_FIXED[ai] ?? null;
+}
+function parseGS1(src){
+  const s=src.replace(/\s+/g,'');
+  if (!s) throw new Error('Enter AIs like (01)09501101530003(10)ABC123');
+  const re=/\((\d{2,4})\)([^()]*)/y; let m, parts=[], pos=0;
+  while (pos<s.length){
+    re.lastIndex=pos; m=re.exec(s);
+    if (!m) throw new Error(`Expected "(AI)data" at position ${pos+1}: "${s.slice(pos,pos+12)}…"`);
+    parts.push({ai:m[1],data:m[2]}); pos=re.lastIndex;
+  }
+  const tokens=['F1'], info=[];
+  parts.forEach((p,idx)=>{
+    if (!p.data) throw new Error(`AI (${p.ai}) has no data`);
+    for (const ch of p.data){ const c=ch.charCodeAt(0); if (c<33||c>126) throw new Error(`AI (${p.ai}): character "${ch}" not allowed in GS1 data`); }
+    const fixed=gs1FixedLen(p.ai);
+    if (fixed!==null){
+      if (!/^\d+$/.test(p.data)) throw new Error(`AI (${p.ai}) must be numeric`);
+      if (p.data.length!==fixed) throw new Error(`AI (${p.ai}) needs exactly ${fixed} digits, got ${p.data.length}`);
+      if (['00','01','02'].includes(p.ai) || /^41\d$/.test(p.ai)){
+        const exp=gtinCheck(p.data.slice(0,-1));
+        if (+p.data.slice(-1)!==exp) throw new Error(`AI (${p.ai}) check digit should be ${exp} (got ${p.data.slice(-1)}). Correct value: ${p.data.slice(0,-1)}${exp}`);
+      }
+    } else if (p.data.length>90) throw new Error(`AI (${p.ai}) data too long`);
+    for (const ch of p.ai+p.data) tokens.push(ch.charCodeAt(0));
+    const sep = fixed===null && idx<parts.length-1;
+    if (sep) tokens.push('F1');
+    info.push(`(${p.ai}) ${GS1_NAMES[p.ai]||GS1_NAMES[p.ai.slice(0,3)]||GS1_NAMES[p.ai.slice(0,2)]||'AI'}: ${p.data}${fixed!==null?` — fixed ${fixed}`:' — variable'}${sep?' + FNC1 separator':''}`);
+  });
+  const hrt=parts.map(p=>`(${p.ai})${p.data}`).join('');
+  const enc=encodeC128(tokens,'gs1',hrt);
+  enc.name='GS1-128'; enc.info=info;
+  return enc;
+}
+
+/* ---------- Code 39 ---------- */
+const C39CH='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-. $/+%';
+const C39P={'0':'000110100','1':'100100001','2':'001100001','3':'101100000','4':'000110001','5':'100110000','6':'001110000','7':'000100101','8':'100100100','9':'001100100',
+'A':'100001001','B':'001001001','C':'101001000','D':'000011001','E':'100011000','F':'001011000','G':'000001101','H':'100001100','I':'001001100','J':'000011100',
+'K':'100000011','L':'001000011','M':'101000010','N':'000010011','O':'100010010','P':'001010010','Q':'000000111','R':'100000110','S':'001000110','T':'000010110',
+'U':'110000001','V':'011000001','W':'111000000','X':'010010001','Y':'110010000','Z':'011010000','-':'010000101','.':'110000100',' ':'011000100','$':'010101000',
+'/':'010100010','+':'010001010','%':'000101010','*':'010010100'};
+const C39FA=(()=>{const a=[]; const L=i=>String.fromCharCode(65+i);
+  a[0]='%U'; for(let i=1;i<=26;i++) a[i]='$'+L(i-1); for(let i=27;i<=31;i++) a[i]='%'+L(i-27);
+  a[32]=' '; '!"#$%&\'()*+,'.split('').forEach((c,i)=>a[33+i]='/'+L(i)); a[45]='-'; a[46]='.'; a[47]='/O';
+  for(let i=48;i<=57;i++) a[i]=String.fromCharCode(i); a[58]='/Z'; for(let i=59;i<=63;i++) a[i]='%'+L(i-59+5);
+  a[64]='%V'; for(let i=65;i<=90;i++) a[i]=String.fromCharCode(i); for(let i=91;i<=95;i++) a[i]='%'+L(i-91+10);
+  a[96]='%W'; for(let i=97;i<=122;i++) a[i]='+'+L(i-97); for(let i=123;i<=127;i++) a[i]='%'+L(i-123+15);
+  return a;})();
+function encodeC39(data, full, check, ratio){
+  if (!data) throw new Error('Enter data');
+  let body='', info=[];
+  if (full){ for (const ch of data){ const c=ch.charCodeAt(0); if (c>127) throw new Error(`"${ch}" is not ASCII`); body+=C39FA[c]; } info.push(`Full ASCII expansion: ${body}`); }
+  else {
+    body=data.toUpperCase();
+    if (body!==data) info.push('Lower-case converted to upper-case (use Full ASCII to keep case).');
+    for (const ch of body) if (!C39CH.includes(ch)) throw new Error(`"${ch}" is not in the Code 39 set (0-9 A-Z - . space $ / + %). Try Full ASCII.`);
+  }
+  let chk='';
+  if (check){ let s=0; for (const ch of body) s+=C39CH.indexOf(ch); chk=C39CH[s%43]; info.push(`Mod 43: Σ=${s}, ${s} mod 43 = ${s%43} → "${chk}"`); }
+  const seq='*'+body+chk+'*', rects=[], syms=[]; let x=0;
+  [...seq].forEach((ch,j)=>{
+    const pat=C39P[ch], from=x, ws=[];
+    for (let k=0;k<9;k++){ const w=pat[k]==='1'?ratio:1; ws.push(w); if (k%2===0) rects.push({x,w}); x+=w; }
+    syms.push({v:ch==='*'?'*':C39CH.indexOf(ch),label:ch==='*'?(j?'Stop *':'Start *'):(j===seq.length-2&&chk?'Check "'+ch+'"':'"'+ch+'"'),set:null,kind:ch==='*'?(j?'stop':'start'):(j===seq.length-2&&chk?'check':'data'),pattern:pat.replace(/1/g,'W').replace(/0/g,'n'),from,to:x});
+    if (j<seq.length-1) x+=1;
+  });
+  return {name:full?'Code 39 Full ASCII':'Code 39',kind:'c39',rects,syms,total:x,hrt:'*'+data+chk+'*',minQuiet:10,info};
+}
+
+/* ---------- EAN / UPC ---------- */
+const EAN_L=['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
+const EAN_R=EAN_L.map(s=>s.replace(/./g,c=>c==='1'?'0':'1'));
+const EAN_G=EAN_R.map(s=>[...s].reverse().join(''));
+const EAN_PAR=['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+function gtinNormalize(data, len, label){
+  const d=data.replace(/[\s-]/g,'');
+  if (!/^\d*$/.test(d)) throw new Error(`${label} accepts digits only`);
+  if (d.length===len-1) return {digits:d+gtinCheck(d), added:true};
+  if (d.length===len){ const e=gtinCheck(d.slice(0,-1)); if (+d[len-1]!==e) throw new Error(`Check digit should be ${e}, not ${d[len-1]}. Correct: ${d.slice(0,-1)}${e}`); return {digits:d,added:false}; }
+  throw new Error(`${label} needs ${len-1} digits (check digit added) or ${len} digits (check digit verified); got ${d.length}`);
+}
+function segsBuild(segs){
+  const rects=[], syms=[]; let x=0;
+  segs.forEach(sg=>{
+    const from=x; let i=0;
+    while (i<sg.bits.length){ if (sg.bits[i]==='1'){ let j=i; while (j<sg.bits.length && sg.bits[j]==='1') j++; rects.push({x:x+i,w:j-i,guard:!!sg.guard}); i=j; } else i++; }
+    x+=sg.bits.length;
+    syms.push({v:sg.v,label:sg.label,set:sg.set??null,kind:sg.kind,pattern:sg.bits,from,to:x});
+  });
+  return {rects,syms,total:x};
+}
+function encodeEAN13(data, upc){
+  const {digits:d0,added}=gtinNormalize(data, upc?12:13, upc?'UPC-A':'EAN-13');
+  const d= upc ? '0'+d0 : d0;
+  const par=EAN_PAR[+d[0]], segs=[{bits:'101',guard:true,label:'Start guard',kind:'start',v:'—'}];
+  for (let i=1;i<=6;i++){ const n=+d[i], p=par[i-1]; segs.push({bits:p==='L'?EAN_L[n]:EAN_G[n],label:`"${n}"`,set:p,kind:'data',v:n,guard:upc&&i===1}); }
+  segs.push({bits:'01010',guard:true,label:'Centre guard',kind:'switch',v:'—'});
+  for (let i=7;i<=12;i++){ const n=+d[i]; segs.push({bits:EAN_R[n],label:i===12?`Check "${n}"`:`"${n}"`,set:'R',kind:i===12?'check':'data',v:n,guard:upc&&i===12}); }
+  segs.push({bits:'101',guard:true,label:'End guard',kind:'stop',v:'—'});
+  const b=segsBuild(segs), S=b.syms;
+  const info=[added?`Check digit ${d[12]} computed and appended.`:`Check digit ${d[12]} verified.`];
+  if (!upc) info.push(`Leading digit ${d[0]} encoded implicitly via L/G parity ${par}.`);
+  const enc={name:upc?'UPC-A':'EAN-13',kind:'ean',...b,hrt:d0,minQuiet:upc?9:11,info};
+  if (upc){ enc.leftText=d[1]; enc.rightText=d[12]; enc.groups=[{text:d.slice(2,7),from:S[2].from,to:S[6].to},{text:d.slice(7,12),from:S[8].from,to:S[12].to}]; }
+  else { enc.leftText=d[0]; enc.groups=[{text:d.slice(1,7),from:S[1].from,to:S[6].to},{text:d.slice(7,13),from:S[8].from,to:S[13].to}]; }
+  return enc;
+}
+function encodeEAN8(data){
+  const {digits:d,added}=gtinNormalize(data,8,'EAN-8');
+  const segs=[{bits:'101',guard:true,label:'Start guard',kind:'start',v:'—'}];
+  for (let i=0;i<4;i++) segs.push({bits:EAN_L[+d[i]],label:`"${d[i]}"`,set:'L',kind:'data',v:+d[i]});
+  segs.push({bits:'01010',guard:true,label:'Centre guard',kind:'switch',v:'—'});
+  for (let i=4;i<8;i++) segs.push({bits:EAN_R[+d[i]],label:i===7?`Check "${d[i]}"`:`"${d[i]}"`,set:'R',kind:i===7?'check':'data',v:+d[i]});
+  segs.push({bits:'101',guard:true,label:'End guard',kind:'stop',v:'—'});
+  const b=segsBuild(segs), S=b.syms;
+  return {name:'EAN-8',kind:'ean',...b,hrt:d,minQuiet:7,info:[added?`Check digit ${d[7]} computed and appended.`:`Check digit ${d[7]} verified.`],
+    groups:[{text:d.slice(0,4),from:S[1].from,to:S[4].to},{text:d.slice(4),from:S[6].from,to:S[9].to}]};
+}
+
+/* ---------- ITF ---------- */
+const ITF_P=['nnwwn','wnnnw','nwnnw','wwnnn','nnwnw','wnwnn','nwwnn','nnnww','wnnwn','nwnwn'];
+function encodeITF(data, is14, ratio){
+  let d=data.replace(/[\s-]/g,''), info=[];
+  if (!/^\d+$/.test(d)) throw new Error('ITF accepts digits only');
+  if (is14){ const r=gtinNormalize(d,14,'ITF-14'); d=r.digits; info.push(r.added?`Check digit ${d[13]} computed and appended.`:`Check digit ${d[13]} verified.`); }
+  else if (d.length%2){ d='0'+d; info.push('Odd length: leading 0 added (ITF encodes digit pairs).'); }
+  const rects=[], syms=[]; let x=0;
+  const bar=w=>{rects.push({x,w}); x+=w;}, sp=w=>{x+=w;}, W=c=>c==='w'?ratio:1;
+  let f=x; bar(1);sp(1);bar(1);sp(1); syms.push({v:'—',label:'Start',kind:'start',pattern:'nnnn',from:f,to:x});
+  for (let i=0;i<d.length;i+=2){
+    const a=ITF_P[+d[i]], b=ITF_P[+d[i+1]]; f=x;
+    for (let k=0;k<5;k++){ bar(W(a[k])); sp(W(b[k])); }
+    const isChk=is14&&i===12;
+    syms.push({v:d[i]+d[i+1],label:`bars "${d[i]}" / spaces "${d[i+1]}"${isChk?' (check)':''}`,kind:isChk?'check':'data',pattern:a.toUpperCase()+'/'+b,from:f,to:x});
+  }
+  f=x; bar(ratio); sp(1); bar(1); syms.push({v:'—',label:'Stop',kind:'stop',pattern:'Wnn',from:f,to:x});
+  return {name:is14?'ITF-14':'ITF',kind:'itf',rects,syms,total:x,hrt:d,minQuiet:10,info,bearer:true};
+}
+
+/* ---------- dispatcher ---------- */
+function encode(sym, data, o){
+  switch(sym){
+    case 'c128': case 'c128a': case 'c128b': case 'c128c': {
+      if (!data) throw new Error('Enter data');
+      const t=parseEscapes(data,o.esc);
+      const e=encodeC128(t,sym);
+      e.name = sym==='c128' ? 'Code 128' : 'Code 128 (set '+sym.slice(-1).toUpperCase()+')';
+      return e;
+    }
+    case 'gs1': return parseGS1(data);
+    case 'c39': return encodeC39(data,false,o.c39check,o.ratio);
+    case 'c39x': return encodeC39(data,true,o.c39check,o.ratio);
+    case 'ean13': return encodeEAN13(data,false);
+    case 'upca': return encodeEAN13(data,true);
+    case 'ean8': return encodeEAN8(data);
+    case 'itf': return encodeITF(data,false,o.ratio);
+    case 'itf14': return encodeITF(data,true,o.ratio);
+  }
+  throw new Error('Unknown symbology');
+}
+
+/* ---------- SVG renderer ---------- */
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function renderSVG(enc, o){
+  const X=o.x, q=o.quiet, H=o.h, pad=o.pad;
+  const showText=o.text && (o.hrtOverride || enc.hrt);
+  const useGroups = showText && enc.groups && !o.hrtOverride;
+  const fs=o.fs, gap=o.gap;
+  const bt = (enc.bearer && o.bearer!=='none') ? Math.max(2,Math.round(3*X)) : 0;
+  const innerW=(enc.total+2*q)*X;
+  const W=innerW + (o.bearer==='frame'&&bt?0:0) + 0;
+  const fullW=W+2*0, top=pad+bt;
+  const textH = showText ? gap+fs : 0;
+  const Ht = pad + bt + H + bt + textH + pad;
+  const Wt = fullW;
+  const guardExt = useGroups ? Math.round(gap+fs*0.5) : 0;
+  let body='';
+  if (!o.transparent) body+=`<rect width="${Wt}" height="${Ht}" fill="${o.bg}"/>`;
+  let bars='';
+  for (const r of enc.rects){
+    const h = H + (r.guard && useGroups ? guardExt : 0);
+    bars+=`<rect x="${+((q+r.x)*X).toFixed(3)}" y="${top}" width="${+(r.w*X).toFixed(3)}" height="${h}"/>`;
+  }
+  body+=`<g fill="${o.fg}" shape-rendering="crispEdges">${bars}`;
+  if (bt){
+    body+=`<rect x="0" y="${pad}" width="${Wt}" height="${bt}"/><rect x="0" y="${pad+bt+H}" width="${Wt}" height="${bt}"/>`;
+    if (o.bearer==='frame') body+=`<rect x="0" y="${pad}" width="${bt}" height="${H+2*bt}"/><rect x="${Wt-bt}" y="${pad}" width="${bt}" height="${H+2*bt}"/>`;
+  }
+  body+='</g>';
+  if (showText){
+    const ty = top+H+bt+gap+fs*0.8;
+    const font=`font-family="OCR-B, 'OCR B', Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="${fs}" fill="${o.fg}"`;
+    if (useGroups){
+      for (const g of enc.groups){
+        const gx=(q+g.from)*X, gw=(g.to-g.from)*X;
+        body+=`<text x="${gx+gw*0.07}" y="${ty}" ${font} textLength="${gw*0.86}" lengthAdjust="spacing">${esc(g.text)}</text>`;
+      }
+      if (enc.leftText) body+=`<text x="${(q-1)*X}" y="${ty}" text-anchor="end" ${font}>${esc(enc.leftText)}</text>`;
+      if (enc.rightText) body+=`<text x="${(q+enc.total+1)*X}" y="${ty}" ${font}>${esc(enc.rightText)}</text>`;
+    } else {
+      body+=`<text x="${Wt/2}" y="${ty}" text-anchor="middle" ${font} xml:space="preserve">${esc(o.hrtOverride||enc.hrt)}</text>`;
+    }
+  }
+  if (o.interactive && enc.syms){
+    body+='<g>'+enc.syms.map((s,i)=>`<rect class="hlr" data-i="${i}" x="${(q+s.from)*X}" y="${pad}" width="${(s.to-s.from)*X}" height="${H+2*bt}"/>`).join('')+'</g>';
+  }
+  const rot=+o.rot||0, sw = rot%180 ? Ht : Wt, sh = rot%180 ? Wt : Ht;
+  const tf = {0:'',90:`translate(${Ht},0) rotate(90)`,180:`translate(${Wt},${Ht}) rotate(180)`,270:`translate(0,${Wt}) rotate(270)`}[rot];
+  const k=o.mmPerPx;
+  const dims = k ? `width="${(sw*k).toFixed(3)}mm" height="${(sh*k).toFixed(3)}mm"` : `width="${sw}" height="${sh}"`;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" ${dims} viewBox="0 0 ${sw} ${sh}">`+
+    `<desc>${esc(enc.name)}: ${esc(enc.hrt)}</desc>`+(tf?`<g transform="${tf}">${body}</g>`:body)+'</svg>';
+  return {svg, w:sw, h:sh, modules:enc.total+2*q};
+}
+
+/* ---------- self test ---------- */
+function selfTest(){
+  const errs=[];
+  if (C128.length!==107) errs.push('C128 table length');
+  C128.forEach((p,i)=>{ const s=[...p].reduce((a,b)=>a+ +b,0); if (s!==(i===106?13:11)) errs.push('C128 '+i); });
+  if (new Set(C128).size!==107) errs.push('C128 duplicates');
+  for (const [k,p] of Object.entries(C39P)) if ([...p].filter(c=>c==='1').length!==3) errs.push('C39 '+k);
+  if (ITF_P.some(p=>p.split('w').length!==3)) errs.push('ITF');
+  const samples=['Hello, World!','0123456789012345','ABC\x01\x02abc','Größe 12345678','\x1d1234567890','a1b2c3d4e5'];
+  for (const s of samples){
+    const t=parseEscapes(s,false), e=encodeC128(t,'c128');
+    const d=c128Decode(e.widths); if (JSON.stringify(d)!==JSON.stringify(t)) errs.push('roundtrip '+JSON.stringify(s));
+  }
+  return errs;
+}
+
+return {encode, renderSVG, c128Decode, c128Optimize, parseEscapes, selfTest, gtinCheck, C39FA, SETN};
+})();
+if (typeof module!=='undefined') module.exports=BC;
+</script>
+
+<!-- ===================== UI ===================== -->
+<script>
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const DEFAULTS={sym:'c128',data:'Overengineered-2026 0012345678',esc:true,c39check:false,ratio:3,bearer:'frame',
+  x:2,h:80,quiet:10,pad:10,rot:0,xmm:0.33,text:true,fs:14,gap:4,hrtOverride:'',fg:'#000000',bg:'#ffffff',transparent:false,
+  scale:2,dpi:300,cols:3,batch:''};
+const EXAMPLES={
+  c128:['Overengineered-2026 0012345678','HELLO\\x0Dworld','Größe/ÅÄÖ','abc12345678901234xyz','{FNC1}0109501101530003'],
+  c128a:['ABC\\tDEF\\x0D','PART-001\\n'],c128b:['Mixed Case 123','hello@example.com'],c128c:['0123456789012345','00012345678905'],
+  gs1:['(01)09501101530003(17)271231(10)ABC123','(00)106141411234567897','(01)09501101530003(3103)001250(21)SN-42'],
+  c39:['CODE-39 TEST','HELLO $5.00'],c39x:['Mixed case!','a@b.com'],
+  ean13:['590123412345','4006381333931'],ean8:['9638507','96385074'],upca:['03600029145','036000291452'],
+  itf:['12345678','1234567'],itf14:['1540014128876','15400141288763']};
+const HINTS={c128:'Any Latin-1 text',c128a:'Upper-case, digits, control chars',c128b:'Printable ASCII',c128c:'Even number of digits',
+  gs1:'(AI)data(AI)data… — parentheses are not encoded',c39:'0-9 A-Z - . space $ / + %',c39x:'Any 7-bit ASCII',
+  ean13:'12 digits (check added) or 13',ean8:'7 or 8 digits',upca:'11 or 12 digits',itf:'Digits (even count)',itf14:'13 or 14 digits'};
+
+let S={...DEFAULTS}, ENC=null;
+
+/* ---- state <-> URL hash ---- */
+const LKEY='barcodeWorkbench.last', PKEY='barcodeWorkbench.presets';
+let filePresets=[], startSource='built-in defaults';
+function sanitize(o){
+  const out={}; if (!o || typeof o!=='object') return out;
+  const syms=[...document.querySelectorAll('#sym option')].map(x=>x.value);
+  for (const k of Object.keys(DEFAULTS)){
+    if (!(k in o)) continue; const d=DEFAULTS[k], v=o[k];
+    if (typeof d==='number'){ const n=+v; if (isFinite(n)) out[k]=n; }
+    else if (typeof d==='boolean') out[k]=!!v;
+    else if (typeof v==='string') out[k]=v;
+  }
+  if ('sym' in out && !syms.includes(out.sym)) delete out.sym;
+  return out;
+}
+function normPreset(p){
+  if (!p || typeof p!=='object' || !p.name) return null;
+  const raw = p.settings && typeof p.settings==='object' ? p.settings : p;
+  const settings=sanitize(raw);
+  return Object.keys(settings).length ? {name:String(p.name), default:!!p.default, settings} : null;
+}
+function loadFilePresets(){
+  const st=window.__presetFile, arr=window.BARCODE_PRESETS;
+  if (Array.isArray(arr)){ filePresets=arr.map(normPreset).filter(Boolean); return `Loaded ${filePresets.length} preset(s) from barcode-presets.js.`; }
+  if (st==='loaded') return 'barcode-presets.js was found but does not define window.BARCODE_PRESETS = [ ... ].';
+  return 'No barcode-presets.js next to this file (optional).';
+}
+function getBrowserPresets(){ try{ return (JSON.parse(localStorage.getItem(PKEY))||[]).map(normPreset).filter(Boolean); }catch(e){ return []; } }
+function setBrowserPresets(a){ try{ localStorage.setItem(PKEY,JSON.stringify(a)); return true; }catch(e){ return false; } }
+/* Start-up order: link in URL > last session > preset marked "default" > built-in defaults */
+function loadState(){
+  const def=filePresets.find(p=>p.default)||getBrowserPresets().find(p=>p.default);
+  if (def){ Object.assign(S,def.settings); startSource=`default preset "${def.name}"`; }
+  try{ const l=JSON.parse(localStorage.getItem(LKEY)); if (l && typeof l==='object'){ Object.assign(S,sanitize(l)); startSource='your last session'; } }catch(e){}
+  try{ const m=/[#&]s=([^&]+)/.exec(location.hash);
+    if (m){ S={...DEFAULTS,...sanitize(JSON.parse(decodeURIComponent(escape(atob(m[1])))))}; startSource='the link'; } }catch(e){}
+}
+let hashT;
+function saveHash(){
+  clearTimeout(hashT);
+  hashT=setTimeout(()=>{ try{ const o={}; for (const k in S) if (S[k]!==DEFAULTS[k] && k!=='batch') o[k]=S[k];
+    history.replaceState(null,'','#s='+btoa(unescape(encodeURIComponent(JSON.stringify(o))))); }catch(e){}
+    try{ localStorage.setItem(LKEY,JSON.stringify(S)); }catch(e){} },250);
+}
+
+/* ---- form binding ---- */
+const KEYS=Object.keys(DEFAULTS);
+function toForm(){
+  for (const k of KEYS){ const el=document.getElementById(k); if (!el) continue;
+    if (el.type==='checkbox') el.checked=!!S[k]; else el.value=S[k]; }
+  syncVisibility();
+}
+function fromEl(el){
+  const k=el.id; if (!(k in DEFAULTS)) return;
+  if (el.type==='checkbox') S[k]=el.checked;
+  else if (el.type==='number'){ const v=parseFloat(el.value); if (!isNaN(v)) S[k]=v; }
+  else S[k]=el.value;
+}
+function syncVisibility(){
+  $$('[data-for]').forEach(el=>{ el.style.display = el.dataset.for.split(' ').includes(S.sym)?'':'none'; });
+  $('#dataLabel').textContent='Data — '+HINTS[S.sym];
+  $('#examples').innerHTML=(EXAMPLES[S.sym]||[]).map(e=>`<button data-ex="${e.replace(/"/g,'&quot;')}">${e.replace(/</g,'&lt;')}</button>`).join('');
+}
+
+function opts(enc, extra={}){
+  return {x:S.x,h:S.h,quiet:S.quiet,pad:S.pad,rot:S.rot,text:S.text,fs:S.fs,gap:S.gap,fg:S.fg,bg:S.bg,transparent:S.transparent,
+    bearer:enc&&enc.bearer?S.bearer:'none',hrtOverride:S.hrtOverride,...extra};
+}
+function scaled(enc,k,extra={}){
+  const o=opts(enc,extra); o.x*=k; o.h*=k; o.pad*=k; o.fs*=k; o.gap*=k; return o;
+}
+
+/* ---- colour metrics ---- */
+function lum(hex){ const n=parseInt(hex.slice(1),16), c=[n>>16,(n>>8)&255,n&255].map(v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)}); return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2]; }
+
+/* ---- main render ---- */
+function render(){
+  saveHash();
+  const stage=$('#stage');
+  try{ ENC=BC.encode(S.sym,S.data,S); }
+  catch(e){ ENC=null; stage.innerHTML=`<div class="err">${e.message.replace(/</g,'&lt;')}</div>`;
+    $('#chips').innerHTML='<span class="chip bad">Not encodable</span>'; $('#kv').innerHTML=''; $('#lints').innerHTML=''; $('#tbody').innerHTML=''; $('#math').textContent=''; return; }
+  const r=BC.renderSVG(ENC,opts(ENC,{interactive:true}));
+  stage.innerHTML=r.svg;
+  analyse(r);
+  if (currentView==='batch') renderBatch();
+}
+
+function analyse(r){
+  const e=ENC, chips=[], kv=[], lints=[];
+  chips.push(`<span class="chip">${e.name}</span>`);
+  if (e.kind==='c128'){
+    try{ const d=BC.c128Decode(e.widths); const ok=JSON.stringify(d)===JSON.stringify(e.tokens);
+      chips.push(ok?'<span class="chip ok">Verified: independent decode matches input</span>':'<span class="chip bad">Decode mismatch</span>'); }
+    catch(err){ chips.push(`<span class="chip bad">Decode failed: ${err.message}</span>`); }
+    const sets=new Set(e.syms.filter(s=>s.set!==null).map(s=>s.set));
+    chips.push(`<span class="chip">Sets used: ${[...sets].sort().map(s=>BC.SETN[s]).join(', ')}</span>`);
+  }
+  const dataSyms=e.syms.length;
+  kv.push(['Symbols',dataSyms],['Modules (incl. quiet)',r.modules],['Image size',`${r.w} × ${r.h} px`]);
+  const physW=r.modules*S.xmm, mmPerPx=S.xmm/S.x;
+  kv.push([`Width @ X=${S.xmm} mm`,`${physW.toFixed(1)} mm`],['Bar height @ X-dim',`${(S.h*mmPerPx).toFixed(1)} mm`]);
+  const dots=S.x*S.scale, effX=dots/S.dpi*25.4;
+  kv.push([`PNG X-dim @ ${S.dpi} dpi`,`${effX.toFixed(3)} mm (${(effX/0.0254).toFixed(1)} mil)`]);
+  const ideal=Math.max(1,Math.round(S.xmm/25.4*S.dpi));
+  if (e.baselines){
+    for (const [k,v] of Object.entries(e.baselines)) if (v>dataSyms) kv.push([`vs ${k}`,`${v} sym (−${(100*(v-dataSyms)/v).toFixed(0)}%)`]);
+  }
+  // lints
+  const q=S.quiet;
+  if (q<e.minQuiet) lints.push(['warn',`Quiet zone ${q}X is below the ${e.minQuiet}X this symbology specifies.`]);
+  else lints.push(['ok',`Quiet zone ${q}X (spec minimum ${e.minQuiet}X).`]);
+  if (!S.transparent){
+    const lf=lum(S.fg), lb=lum(S.bg);
+    if (lf>=lb) lints.push(['warn','Bars are lighter than background (inverted). Many scanners will not read this.']);
+    else { const pcs=(lb-lf)/lb; lints.push([pcs<0.75?'warn':'ok',`Print contrast signal ≈ ${pcs.toFixed(2)} (luminance-based estimate).`]); }
+  } else lints.push(['warn','Transparent background: contrast depends on what it is placed on.']);
+  if (Math.abs(dots-ideal)>0) lints.push(['warn',`For X=${S.xmm} mm at ${S.dpi} dpi, use ${ideal} dots/module (module px × scale). Currently ${dots}.`]);
+  else lints.push(['ok',`PNG module size matches the X-dimension target at ${S.dpi} dpi.`]);
+  if ((e.kind==='c39'||e.kind==='itf') && S.ratio<2.25) lints.push(['warn',`Wide:narrow ratio ${S.ratio} is low; 2.5–3 is safer.`]);
+  if (S.ratio%1 && (e.kind==='c39'||e.kind==='itf')) lints.push(['warn','Fractional ratio gives non-integer bar widths; PNG edges will be anti-aliased.']);
+  for (const i of e.info||[]) lints.push(['',i]);
+
+  $('#chips').innerHTML=chips.join('');
+  $('#kv').innerHTML=kv.map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('');
+  $('#lints').innerHTML=lints.map(([c,t])=>`<li class="${c}">${t.replace(/</g,'&lt;')}</li>`).join('');
+  $('#tbody').innerHTML=e.syms.map((s,i)=>`<tr data-i="${i}" class="k-${s.kind}"><td>${i}</td><td>${s.set===null||s.set===undefined?'':(typeof s.set==='number'?BC.SETN[s.set]:s.set)}</td><td class="m">${s.v}</td><td>${String(s.label).replace(/</g,'&lt;')}</td><td class="m">${s.pattern}</td><td class="m">${s.from}–${s.to}</td></tr>`).join('');
+  $('#math').textContent = e.checksum ? 'Checksum: '+e.checksum.math : '';
+}
+
+/* ---- hover linking ---- */
+function hl(i,on){
+  $$(`.hlr[data-i="${i}"]`).forEach(r=>r.classList.toggle('on',on));
+  const tr=$(`#tbody tr[data-i="${i}"]`); if (tr){ tr.classList.toggle('on',on); if (on) tr.scrollIntoView({block:'nearest'}); }
+  if (on && ENC){ const s=ENC.syms[i]; $('#hoverInfo').textContent=`#${i} · ${s.label} · value ${s.v} · widths ${s.pattern}`; }
+  else $('#hoverInfo').textContent='';
+}
+$('#stage').addEventListener('mouseover',e=>{ const r=e.target.closest('.hlr'); if (r) hl(r.dataset.i,true); });
+$('#stage').addEventListener('mouseout',e=>{ const r=e.target.closest('.hlr'); if (r) hl(r.dataset.i,false); });
+$('#tbody').addEventListener('mouseover',e=>{ const r=e.target.closest('tr'); if (r) hl(r.dataset.i,true); });
+$('#tbody').addEventListener('mouseout',e=>{ const r=e.target.closest('tr'); if (r) hl(r.dataset.i,false); });
+
+/* ---- export helpers ---- */
+function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('on'),1800); }
+function fname(ext){ return (S.sym+'_'+(S.data||'barcode')).replace(/[^\w.-]+/g,'_').slice(0,60)+'.'+ext; }
+function download(blob,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }
+function svgFor(enc,k=1){ return BC.renderSVG(enc, scaled(enc,k)); }
+
+const CRC=(()=>{const t=new Uint32Array(256); for(let n=0;n<256;n++){let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0;} return t;})();
+function crc32(b){ let c=0xFFFFFFFF; for (let i=0;i<b.length;i++) c=CRC[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+async function pngWithDpi(blob,dpi){
+  const buf=new Uint8Array(await blob.arrayBuffer());
+  for (let p=8;p<buf.length;){ const len=new DataView(buf.buffer).getUint32(p); const type=String.fromCharCode(...buf.subarray(p+4,p+8)); if (type==='pHYs') return blob; if (type==='IDAT') break; p+=12+len; }
+  const ch=new Uint8Array(21), dv=new DataView(ch.buffer), ppm=Math.round(dpi/0.0254);
+  dv.setUint32(0,9); ch.set([112,72,89,115],4); dv.setUint32(8,ppm); dv.setUint32(12,ppm); ch[16]=1; dv.setUint32(17,crc32(ch.subarray(4,17)));
+  const out=new Uint8Array(buf.length+21); out.set(buf.subarray(0,33)); out.set(ch,33); out.set(buf.subarray(33),54);
+  return new Blob([out],{type:'image/png'});
+}
+function pngBlob(enc){
+  return new Promise((res,rej)=>{
+    const r=svgFor(enc,S.scale), img=new Image();
+    img.onload=()=>{ const c=document.createElement('canvas'); c.width=r.w; c.height=r.h; const g=c.getContext('2d'); g.imageSmoothingEnabled=false; g.drawImage(img,0,0);
+      c.toBlob(b=>b?pngWithDpi(b,S.dpi).then(res,rej):rej(new Error('PNG encode failed')),'image/png'); };
+    img.onerror=()=>rej(new Error('SVG rasterise failed'));
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(r.svg);
+  });
+}
+async function copyText(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); const ok=document.execCommand('copy'); ta.remove(); return ok; } }
+
+function printSvgs(items, cols){
+  const root=$('#printRoot');
+  root.innerHTML=`<div class="pgrid" style="grid-template-columns:repeat(${cols},auto)">`+items.map(it=>`<div class="pcell">${it.svg}${it.cap?`<div>${it.cap.replace(/</g,'&lt;')}</div>`:''}</div>`).join('')+'</div>';
+  document.body.classList.add('printing');
+  const done=()=>{ document.body.classList.remove('printing'); root.innerHTML=''; window.removeEventListener('afterprint',done); };
+  window.addEventListener('afterprint',done);
+  setTimeout(()=>window.print(),50);
+}
+function printSingle(){ if (!ENC) return; addHistory(); printSvgs([{svg:BC.renderSVG(ENC,opts(ENC,{mmPerPx:S.xmm/S.x})).svg}],1); }
+
+$('#dlSvg').onclick=()=>{ if (!ENC) return; download(new Blob([svgFor(ENC).svg],{type:'image/svg+xml'}),fname('svg')); addHistory(); };
+$('#dlPng').onclick=async()=>{ if (!ENC) return; try{ download(await pngBlob(ENC),fname('png')); addHistory(); }catch(e){ toast(e.message); } };
+$('#cpSvg').onclick=async()=>{ if (!ENC) return; toast(await copyText(svgFor(ENC).svg)?'SVG copied':'Copy blocked by browser'); addHistory(); };
+$('#cpPng').onclick=async()=>{ if (!ENC) return; try{ const b=await pngBlob(ENC); await navigator.clipboard.write([new ClipboardItem({'image/png':b})]); toast('PNG copied'); addHistory(); }catch(e){ toast('Image clipboard not available here; use PNG download'); } };
+$('#prt').onclick=printSingle;
+$('#share').onclick=async()=>{ saveHash(); setTimeout(async()=>toast(await copyText(location.href)?'Link copied':'Copy blocked'),300); };
+document.addEventListener('keydown',e=>{
+  if (!(e.ctrlKey||e.metaKey)) return;
+  const k=e.key.toLowerCase();
+  if (k==='s'){ e.preventDefault(); (e.shiftKey?$('#dlPng'):$('#dlSvg')).click(); }
+  else if (k==='p' && currentView==='single'){ e.preventDefault(); printSingle(); }
+  else if (k==='p' && currentView==='batch'){ e.preventDefault(); $('#batchPrint').click(); }
+});
+
+/* ---- batch ---- */
+function batchItems(){
+  return S.batch.split(/\r?\n/).filter(l=>l.trim()).map(l=>{ const [d,cap]=l.split('\t'); return {d,cap}; });
+}
+function renderBatch(){
+  const items=batchItems(), grid=$('#batchGrid'); let ok=0;
+  grid.style.gridTemplateColumns=`repeat(${Math.max(1,Math.min(8,S.cols|0))},minmax(0,1fr))`;
+  grid.innerHTML=items.map(({d,cap})=>{
+    try{ const e=BC.encode(S.sym,d,S); ok++; return `<div class="card">${BC.renderSVG(e,opts(e)).svg}${cap?`<div class="cap">${cap.replace(/</g,'&lt;')}</div>`:''}</div>`; }
+    catch(err){ return `<div class="card"><div class="cap">${d.replace(/</g,'&lt;')}</div><div class="err">${err.message.replace(/</g,'&lt;')}</div></div>`; }
+  }).join('') || '<p class="muted">Add lines above.</p>';
+  $('#batchStat').textContent=items.length?`${ok}/${items.length} encodable`:'';
+}
+$('#batchPrint').onclick=()=>{
+  const k=S.xmm/S.x, items=[];
+  for (const {d,cap} of batchItems()){ try{ const e=BC.encode(S.sym,d,S); items.push({svg:BC.renderSVG(e,opts(e,{mmPerPx:k})).svg,cap}); }catch(err){} }
+  if (items.length) printSvgs(items,Math.max(1,S.cols|0));
+};
+$('#batchSvg').onclick=()=>{
+  const cells=[]; for (const {d} of batchItems()){ try{ const e=BC.encode(S.sym,d,S); cells.push(BC.renderSVG(e,opts(e))); }catch(err){} }
+  if (!cells.length) return;
+  const cols=Math.max(1,S.cols|0), cw=Math.max(...cells.map(c=>c.w)), chh=Math.max(...cells.map(c=>c.h)), g=16;
+  const rows=Math.ceil(cells.length/cols), W=cols*cw+(cols+1)*g, H=rows*chh+(rows+1)*g;
+  const inner=cells.map((c,i)=>{ const x=g+(i%cols)*(cw+g)+(cw-c.w)/2, y=g+Math.floor(i/cols)*(chh+g);
+    return c.svg.replace('<svg ',`<svg x="${x}" y="${y}" `); }).join('');
+  download(new Blob([`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${S.transparent?'':`<rect width="${W}" height="${H}" fill="${S.bg}"/>`}${inner}</svg>`],{type:'image/svg+xml'}),'barcode_sheet.svg');
+};
+$('#seqGen').onclick=()=>{
+  const st=$('#seqStart').value||'0001', n=Math.max(1,Math.min(1000,+$('#seqCount').value||1));
+  const m=/^(.*?)(\d+)(\D*)$/.exec(st); if (!m){ toast('Start value needs a number in it'); return; }
+  const [,pre,num,post]=m, w=num.length, out=[];
+  for (let i=0;i<n;i++) out.push(pre+String(BigInt(num)+BigInt(i)).padStart(w,'0')+post);
+  S.batch=out.join('\n'); $('#batch').value=S.batch; renderBatch();
+};
+
+/* ---- history ---- */
+const HKEY='barcodeWorkbench.history';
+function getHist(){ try{ return JSON.parse(localStorage.getItem(HKEY))||[]; }catch(e){ return []; } }
+function addHistory(){
+  try{ const h=getHist().filter(x=>!(x.sym===S.sym&&x.data===S.data)); h.unshift({sym:S.sym,data:S.data,t:Date.now()}); localStorage.setItem(HKEY,JSON.stringify(h.slice(0,50))); }catch(e){}
+}
+function renderHist(){
+  const h=getHist();
+  $('#hist').innerHTML=h.length?h.map((x,i)=>`<li data-i="${i}"><span class="t">${new Date(x.t).toLocaleString()}</span><span class="s">${x.sym}</span><span class="d">${x.data.replace(/</g,'&lt;')}</span></li>`).join(''):'<li class="muted">Nothing yet.</li>';
+}
+$('#hist').onclick=e=>{ const li=e.target.closest('li[data-i]'); if (!li) return; const x=getHist()[+li.dataset.i]; S.sym=x.sym; S.data=x.data; toForm(); showView('single'); render(); };
+$('#histClear').onclick=()=>{ try{ localStorage.removeItem(HKEY); }catch(e){} renderHist(); };
+
+/* ---- views ---- */
+let currentView='single';
+function showView(v){
+  currentView=v;
+  $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  $$('.view').forEach(el=>el.classList.toggle('on',el.dataset.view===v));
+  $('#dataWrap').style.display = v==='batch'?'none':'';
+  $('#examples').style.display = v==='batch'?'none':'';
+  if (v==='batch') renderBatch(); if (v==='history') renderHist();
+}
+$('#tabs').onclick=e=>{ const b=e.target.closest('button'); if (b) showView(b.dataset.v); };
+
+/* ---- wiring ---- */
+document.addEventListener('input',e=>{
+  const el=e.target; if (!(el.id in DEFAULTS)) return;
+  fromEl(el);
+  if (el.id==='sym'){ const mq={ean13:11,upca:9,ean8:7}[S.sym]||10; if (S.quiet<mq){ S.quiet=mq; $('#quiet').value=mq; } syncVisibility(); }
+  if (el.id==='batch'||el.id==='cols'){ renderBatch(); saveHash(); return; }
+  render();
+});
+$('#examples').onclick=e=>{ const b=e.target.closest('button'); if (!b) return; S.data=b.dataset.ex; $('#data').value=S.data; render(); };
+
+/* ---- presets UI ---- */
+function renderPresets(sel=''){
+  const f=filePresets, b=getBrowserPresets(), o=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  $('#presetSel').innerHTML='<option value="">— choose —</option>'+
+    (f.length?'<optgroup label="From barcode-presets.js">'+f.map((p,i)=>`<option value="f:${i}">${o(p.name)}${p.default?' (default)':''}</option>`).join('')+'</optgroup>':'')+
+    (b.length?'<optgroup label="Saved in this browser">'+b.map((p,i)=>`<option value="b:${i}">${o(p.name)}${p.default?' (default)':''}</option>`).join('')+'</optgroup>':'');
+  $('#presetSel').value=sel;
+}
+function pickPreset(){ const v=$('#presetSel').value; if (!v) return null; const [src,i]=v.split(':'); return {src,i:+i,p:(src==='f'?filePresets:getBrowserPresets())[+i]}; }
+$('#presetSel').addEventListener('change',()=>{
+  const r=pickPreset(); if (!r||!r.p) return;
+  Object.assign(S,r.p.settings); toForm(); render();
+  if (currentView==='batch') { $('#batch').value=S.batch; renderBatch(); }
+  toast(`Applied "${r.p.name}"`);
+});
+$('#presetSave').onclick=()=>{
+  const name=$('#presetName').value.trim(); if (!name){ toast('Type a name first'); $('#presetName').focus(); return; }
+  const settings={...S}; if (!$('#presetIncData').checked){ delete settings.data; delete settings.batch; }
+  const list=getBrowserPresets().filter(p=>p.name!==name); list.push({name,settings});
+  if (!setBrowserPresets(list)){ toast('Browser storage unavailable'); return; }
+  $('#presetName').value=''; renderPresets('b:'+(list.length-1)); toast(`Saved "${name}"`);
+};
+$('#presetDel').onclick=()=>{
+  const r=pickPreset(); if (!r){ toast('Choose a preset first'); return; }
+  if (r.src==='f'){ toast('File presets are edited in barcode-presets.js'); return; }
+  const list=getBrowserPresets(); list.splice(r.i,1); setBrowserPresets(list); renderPresets(); toast(`Deleted "${r.p.name}"`);
+};
+function presetsFileText(){
+  const all=[...filePresets,...getBrowserPresets()].map(p=>({name:p.name,...(p.default?{default:true}:{}),settings:p.settings}));
+  return `/* Barcode Workbench presets. Keep this file in the same folder as the HTML.
+   Each preset: { "name": "...", "default": true (optional, applied on first launch), "settings": { ... } }
+   Settings left out are not changed when the preset is applied. */
+window.BARCODE_PRESETS = ${JSON.stringify(all,null,2)};
+`;
+}
+$('#presetExport').onclick=()=>download(new Blob([presetsFileText()],{type:'text/javascript'}),'barcode-presets.js');
+$('#presetCopy').onclick=async()=>toast(await copyText(presetsFileText())?'Presets file text copied':'Copy blocked');
+$('#presetImport').onclick=()=>$('#presetFileIn').click();
+$('#presetFileIn').onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=''; if (!f) return;
+  try{
+    const t=await f.text(), at=t.indexOf('BARCODE_PRESETS'), a=t.indexOf('[',at<0?0:at), z=t.lastIndexOf(']');
+    const arr=JSON.parse(t.slice(a,z+1)).map(normPreset).filter(Boolean);
+    if (!arr.length) throw new Error('no valid presets');
+    const names=new Set(arr.map(p=>p.name)), list=getBrowserPresets().filter(p=>!names.has(p.name)).concat(arr);
+    setBrowserPresets(list); renderPresets(); toast(`Imported ${arr.length} preset(s)`);
+  }catch(err){ toast('Could not read presets: '+err.message); }
+};
+$('#resetAll').onclick=()=>{ S={...DEFAULTS}; try{ localStorage.removeItem(LKEY); }catch(e){} toForm(); $('#batch').value=''; render(); toast('Reset to built-in defaults'); };
+
+const presetMsg=loadFilePresets();
+loadState(); toForm(); renderPresets();
+$('#presetStatus').textContent=presetMsg+' Started from '+startSource+'.';
+const st=BC.selfTest();
+$('#foot').textContent = st.length ? 'Self-test FAILED: '+st.join(', ') : 'Self-test passed: pattern tables checked and Code 128 encode→decode round-trips verified on load.';
+render();
+</script>
+</body>
+</html>
