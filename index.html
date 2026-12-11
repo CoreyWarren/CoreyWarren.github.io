@@ -42,7 +42,12 @@ button.b.pri{background:var(--accent);border-color:var(--accent);color:#fff}
 .examples button:hover{color:var(--accent);border-color:var(--accent)}
 .stage{display:flex;align-items:center;justify-content:center;min-height:220px;padding:24px;border-radius:8px;overflow:auto;
  background-color:var(--bg);background-image:linear-gradient(45deg,rgba(128,128,128,.08) 25%,transparent 25%,transparent 75%,rgba(128,128,128,.08) 75%),linear-gradient(45deg,rgba(128,128,128,.08) 25%,transparent 25%,transparent 75%,rgba(128,128,128,.08) 75%);background-size:16px 16px;background-position:0 0,8px 8px}
-.stage svg{max-width:none;display:block;box-shadow:0 1px 6px rgba(0,0,0,.12)}
+.stage svg{max-width:none;display:block;box-shadow:0 1px 6px rgba(0,0,0,.12);flex:none}
+.stage.fit svg{max-width:100%;max-height:70vh;width:auto;height:auto}
+.stage:not(.fit){justify-content:flex-start}
+.zoombar{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.zoombar button{font:inherit;border:1px solid var(--line);background:var(--field);color:var(--ink);padding:3px 9px;border-radius:5px;cursor:pointer}
+.zoombar button.on{border-color:var(--accent);color:var(--accent)}
 .hlr{fill:transparent;cursor:crosshair}.hlr.on{fill:rgba(47,111,222,.30)}
 .err{color:var(--bad);font-family:var(--mono);font-size:13px;white-space:pre-wrap}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -207,7 +212,6 @@ details summary{cursor:pointer;color:var(--muted);font-size:12px;margin-bottom:8
       <label class="f"><span>DPI</span><input type="number" id="dpi" min="72" max="2400" step="1"></label>
     </div>
     <label class="chk" data-mode="px mm"><input type="checkbox" id="outFrac"> Stretch bars to exact width (fractional pixels, softer edges)</label>
-    <label class="chk" data-mode="px mm"><input type="checkbox" id="showFrame"> Show the export frame in the preview</label>
     <div id="outInfo" class="muted" style="margin:0 0 10px;font-variant-numeric:tabular-nums"></div>
     <div class="btns">
       <button class="b pri" id="dlSvg">SVG</button>
@@ -227,6 +231,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:12px;margin-bottom:8
   <section class="panel">
     <h2>Preview</h2>
     <div class="stage" id="stage"></div>
+    <div class="zoombar"><button data-z="fit">Fit</button><button data-z="100">100% (real pixels)</button><span id="zoomInfo"></span></div>
     <div id="hoverInfo" class="muted" style="min-height:18px;margin-top:6px"></div>
   </section>
   <section class="panel">
@@ -715,7 +720,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const DEFAULTS={sym:'c128',data:'Overengineered-2026 0012345678',esc:true,c39check:false,ratio:3,bearer:'frame',
   x:2,h:80,quiet:10,pad:10,rot:0,xmm:0.33,text:true,fs:14,gap:4,hrtOverride:'',fg:'#000000',bg:'#ffffff',transparent:false,
   scale:2,dpi:300,cols:3,batch:'',
-  outMode:'scale',outW:400,outH:600,outWmm:50.8,outHmm:25.4,outFit:'fill',outFrac:false,showFrame:false};
+  outMode:'scale',outW:400,outH:600,outWmm:50.8,outHmm:25.4,outFit:'fill',outFrac:false,zoom:'fit'};
 const EXAMPLES={
   c128:['Overengineered-2026 0012345678','HELLO\\x0Dworld','Größe/ÅÄÖ','abc12345678901234xyz','{FNC1}0109501101530003'],
   c128a:['ABC\\tDEF\\x0D','PART-001\\n'],c128b:['Mixed Case 123','hello@example.com'],c128c:['0123456789012345','00012345678905'],
@@ -855,8 +860,11 @@ function render(){
     $('#chips').innerHTML='<span class="chip bad">Not encodable</span>'; $('#kv').innerHTML=''; $('#lints').innerHTML=''; $('#tbody').innerHTML=''; $('#math').textContent=''; return; }
   const r=BC.renderSVG(ENC,opts(ENC,{interactive:true}));
   let ex=null, exErr='';
-  try{ ex=exportSVG(ENC, S.showFrame); }catch(err){ exErr=err.message; }
-  stage.innerHTML = (S.showFrame && S.outMode!=='scale' && ex) ? ex.svg : r.svg;
+  try{ ex=exportSVG(ENC, true); }catch(err){ exErr=err.message; }
+  stage.innerHTML = ex ? ex.svg : r.svg;
+  stage.classList.toggle('fit', S.zoom!=='100');
+  $$('.zoombar button').forEach(b=>b.classList.toggle('on',b.dataset.z===S.zoom));
+  updateZoomInfo(ex);
   $('#outInfo').innerHTML = ex
     ? `Output <b>${ex.w} × ${ex.h} px</b> · ${+ex.modPx.toFixed(3)} px per module (${(ex.modPx/S.dpi*25.4).toFixed(3)} mm at ${S.dpi} dpi) · bars ${Math.round(ex.barH)} px tall`+
       (S.outMode==='mm'?` · prints at ${S.outWmm} × ${S.outHmm} mm`:'')+(ex.spareW>0?` · ${ex.spareW} px spare width, split left/right`:'')
@@ -865,6 +873,14 @@ function render(){
   if (currentView==='batch') renderBatch();
 }
 
+function updateZoomInfo(ex){
+  const el=$('#stage svg'), zi=$('#zoomInfo');
+  if (!ex || !el){ zi.textContent='Export not possible at this size; showing the design instead.'; return; }
+  const pct=Math.round(100*el.getBoundingClientRect().width/el.width.baseVal.value);
+  zi.textContent=`This is the exported image: ${ex.w} × ${ex.h} px, shown at ${pct}%.`;
+}
+$('.zoombar').addEventListener('click',e=>{ const b=e.target.closest('button'); if (!b) return; S.zoom=b.dataset.z; render(); });
+window.addEventListener('resize',()=>{ clearTimeout(updateZoomInfo.t); updateZoomInfo.t=setTimeout(()=>{ if (ENC) render(); },150); });
 function analyse(r, ex){
   const e=ENC, chips=[], kv=[], lints=[];
   chips.push(`<span class="chip">${e.name}</span>`);
