@@ -99,7 +99,10 @@ details summary{cursor:pointer;color:var(--muted);font-size:12px;margin-bottom:8
  body.printing #printRoot{display:block}
  #printRoot .pgrid{display:grid;gap:6mm}
  #printRoot .pcell{display:flex;flex-direction:column;align-items:center;break-inside:avoid;font:10px monospace}
- @page{margin:10mm}
+ #printRoot svg{display:block;flex:none}
+ #printRoot.label .pgrid{display:block}
+ #printRoot.label .pcell{display:block;break-after:page;page-break-after:always}
+ #printRoot.label .pcell:last-child{break-after:auto;page-break-after:auto}
 }
 </style>
 </head>
@@ -223,13 +226,14 @@ details summary{cursor:pointer;color:var(--muted);font-size:12px;margin-bottom:8
       <label class="f"><span>DPI</span><input type="number" id="dpi" min="72" max="2400" step="1"></label>
     </div>
     <label class="chk" data-mode="px mm"><input type="checkbox" id="outFrac"> Stretch bars to exact width (fractional pixels, softer edges)</label>
+    <label class="chk"><input type="checkbox" id="printLabel"> Label printer: one barcode per page, page = output size, no margins</label>
     <div id="outInfo" class="muted" style="margin:0 0 10px;font-variant-numeric:tabular-nums"></div>
     <div class="btns">
       <button class="b pri" id="dlSvg">SVG</button>
       <button class="b pri" id="dlPng">PNG</button>
       <button class="b" id="cpSvg">Copy SVG</button>
       <button class="b" id="cpPng">Copy PNG</button>
-      <button class="b" id="prt">Print at X-dim</button>
+      <button class="b" id="prt">Print (actual size)</button>
       <button class="b" id="share">Copy link</button>
     </div>
     <p class="muted" style="margin:8px 0 0">Shortcuts: Ctrl+S SVG · Ctrl+Shift+S PNG · Ctrl+P print. Settings live in the URL hash, so a bookmark restores this exact barcode.</p>
@@ -749,7 +753,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const DEFAULTS={sym:'c128',data:'Overengineered-2026 0012345678',esc:true,c39check:false,ratio:3,bearer:'frame',
   x:2,h:80,quiet:10,pad:10,rot:0,xmm:0.33,text:true,fs:14,gap:4,hrtOverride:'',fg:'#000000',bg:'#ffffff',transparent:false,
   scale:2,dpi:300,cols:3,batch:'',
-  outMode:'scale',outW:400,outH:600,outWmm:50.8,outHmm:25.4,outFit:'fill',outFrac:false,zoom:'fit'};
+  outMode:'scale',outW:400,outH:600,outWmm:50.8,outHmm:25.4,outFit:'fill',outFrac:false,zoom:'fit',printLabel:false};
 const EXAMPLES={
   c128:['Overengineered-2026 0012345678','HELLO\\x0Dworld','Größe/ÅÄÖ','abc12345678901234xyz','{FNC1}0109501101530003'],
   c128a:['ABC\\tDEF\\x0D','PART-001\\n'],c128b:['Mixed Case 123','hello@example.com'],c128c:['0123456789012345','00012345678905'],
@@ -896,7 +900,7 @@ function render(){
   updateZoomInfo(ex);
   $('#outInfo').innerHTML = ex
     ? `Output <b>${ex.w} × ${ex.h} px</b> · ${+ex.modPx.toFixed(3)} px per module (${(ex.modPx/S.dpi*25.4).toFixed(3)} mm at ${S.dpi} dpi) · bars ${Math.round(ex.barH)} px tall`+
-      (S.outMode==='mm'?` · prints at ${S.outWmm} × ${S.outHmm} mm`:'')+(ex.spareW>0?` · ${ex.spareW} px spare width, split left/right`:'')
+      ` · prints at ${printSize(ex).map(v=>v.toFixed(1)).join(' × ')} mm`+(ex.spareW>0?` · ${ex.spareW} px spare width, split left/right`:'')
     : `<span class="err">${exErr.replace(/</g,'&lt;')}</span>`;
   analyse(r, ex);
   if (currentView==='batch') renderBatch();
@@ -998,15 +1002,30 @@ function pngBlob(enc){
 }
 async function copyText(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); const ok=document.execCommand('copy'); ta.remove(); return ok; } }
 
+/* Physical print size of the exported image: same pixels as PNG/SVG export, mapped to mm. */
+function printSize(ex){
+  if (S.outMode==='mm') return [S.outWmm, S.outHmm];
+  if (S.outMode==='px') return [ex.w/S.dpi*25.4, ex.h/S.dpi*25.4];
+  const k=S.xmm/(S.x*S.scale); return [ex.w*k, ex.h*k];      // scale mode: one design module = X-dim
+}
+function printSVG(enc){
+  const ex=exportSVG(enc), [wmm,hmm]=printSize(ex);
+  const svg=ex.svg.replace(/^<svg([^>]*?) width="[^"]*" height="[^"]*"/, `<svg$1 width="${wmm.toFixed(3)}mm" height="${hmm.toFixed(3)}mm"`);
+  return {svg,wmm,hmm};
+}
 function printSvgs(items, cols){
-  const root=$('#printRoot');
-  root.innerHTML=`<div class="pgrid" style="grid-template-columns:repeat(${cols},auto)">`+items.map(it=>`<div class="pcell">${it.svg}${it.cap?`<div>${it.cap.replace(/</g,'&lt;')}</div>`:''}</div>`).join('')+'</div>';
+  const root=$('#printRoot'), label=S.printLabel, esc=t=>String(t).replace(/</g,'&lt;');
+  const page=document.createElement('style'); page.id='printPage';
+  page.textContent = label ? `@page{size:${items[0].wmm.toFixed(2)}mm ${items[0].hmm.toFixed(2)}mm;margin:0}` : '@page{margin:10mm}';
+  document.getElementById('printPage')?.remove(); document.head.appendChild(page);
+  root.className = label ? 'label' : '';
+  root.innerHTML=`<div class="pgrid" style="grid-template-columns:repeat(${cols},auto)">`+items.map(it=>`<div class="pcell">${it.svg}${it.cap&&!label?`<div>${esc(it.cap)}</div>`:''}</div>`).join('')+'</div>';
   document.body.classList.add('printing');
-  const done=()=>{ document.body.classList.remove('printing'); root.innerHTML=''; window.removeEventListener('afterprint',done); };
+  const done=()=>{ document.body.classList.remove('printing'); root.innerHTML=''; page.remove(); window.removeEventListener('afterprint',done); };
   window.addEventListener('afterprint',done);
   setTimeout(()=>window.print(),50);
 }
-function printSingle(){ if (!ENC) return; addHistory('print'); printSvgs([{svg:BC.renderSVG(ENC,opts(ENC,{mmPerPx:S.xmm/S.x})).svg}],1); }
+function printSingle(){ if (!ENC) return; let it; try{ it=printSVG(ENC); }catch(e){ toast(e.message); return; } addHistory('print'); printSvgs([it],1); }
 
 $('#dlSvg').onclick=()=>{ if (!ENC) return; try{ download(new Blob([exportSVG(ENC).svg],{type:'image/svg+xml'}),fname('svg')); }catch(e){ toast(e.message); return; } addHistory('SVG'); };
 $('#dlPng').onclick=async()=>{ if (!ENC) return; try{ download(await pngBlob(ENC),fname('png')); addHistory('PNG'); }catch(e){ toast(e.message); } };
@@ -1126,8 +1145,9 @@ function renderBatch(){
   $('#batchStat').textContent=items.length?`${ok}/${items.length} encodable`:'';
 }
 $('#batchPrint').onclick=()=>{
-  const k=S.xmm/S.x, items=[];
-  for (const {d,cap} of batchItems()){ try{ const e=BC.encode(S.sym,d,S); items.push({svg:BC.renderSVG(e,opts(e,{mmPerPx:k})).svg,cap}); }catch(err){} }
+  const items=[]; let firstErr='';
+  for (const {d,cap} of batchItems()){ try{ const e=BC.encode(S.sym,d,S); items.push({...printSVG(e),cap}); }catch(err){ firstErr=firstErr||err.message; } }
+  if (!items.length){ toast(firstErr||'Nothing to print'); return; }
   if (items.length){ addBatchHistory('print', items.length); printSvgs(items,Math.max(1,S.cols|0)); }
 };
 $('#batchSvg').onclick=()=>{
