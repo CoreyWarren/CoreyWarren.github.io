@@ -12,42 +12,75 @@
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
 header{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap;position:sticky;top:0;z-index:5}
-header h1{font-size:15px;margin:0;font-weight:650;letter-spacing:.2px}
-header .sub{color:var(--muted);font-size:12px}
+header h1{font-size:15px;margin:0;font-weight:650}
 .tabs{display:flex;gap:2px;margin-left:auto;background:var(--bg);padding:3px;border-radius:8px;border:1px solid var(--line)}
-.tabs button{border:0;background:transparent;color:var(--muted);padding:5px 12px;border-radius:6px;cursor:pointer;font:inherit}
+.tabs button{border:0;background:transparent;color:var(--muted);padding:6px 14px;border-radius:6px;cursor:pointer;font:inherit}
 .tabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
-main{display:grid;grid-template-columns:350px minmax(0,1fr);gap:16px;padding:16px;max-width:1440px;margin:0 auto}
-@media (max-width:880px){main{grid-template-columns:1fr}}
-.view{display:none}.view.on{display:contents}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
-.panel h2{font-size:12px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin:0 0 10px;font-weight:600}
-.panel+.panel{margin-top:14px}
-.col{min-width:0}
+main{max-width:980px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.view{display:none}.view.on{display:block}
+details.view.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.sec{padding:12px 14px}
+.result .chips:empty{display:none}
+.rhead{min-height:0}
+#settings{display:flex;flex-direction:column;gap:12px}
+.sec summary{cursor:pointer;font-weight:600;font-size:14px;list-style:none;display:flex;align-items:center;gap:6px}
+.sec summary::-webkit-details-marker{display:none}
+.sec summary::before{content:"▸";color:var(--muted);transition:transform .15s;display:inline-block;width:12px}
+.sec[open] summary::before{transform:rotate(90deg)}
+.sec[open] summary{margin-bottom:12px}
+.sec hr{border:0;border-top:1px solid var(--line);margin:4px 0 12px}
+.inrow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.inrow.wrap{flex-wrap:wrap}
+.grow{flex:1 1 auto;min-width:0}
+.input .inrow{align-items:stretch;margin:0}
+.input select{width:auto;flex:none;font-weight:600}
+.input textarea{font-size:16px;min-height:40px;resize:vertical}
+.input .examples{margin:8px 0 0}
+.input .chk{margin:8px 0 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.rhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.rhead .chips{margin:0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{font:inherit;font-size:12px;border:0;background:var(--field);color:var(--muted);padding:4px 10px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accent-soft);color:var(--accent)}
+.actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
+.actions.tight{margin-top:4px}
+.actions .muted{margin-left:4px}
+.outline{font-size:12.5px;margin-top:8px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.outline.muted{color:var(--muted);margin-top:2px}
+.hover{min-height:18px;font-size:12px;color:var(--muted);margin-top:6px;font-family:var(--mono)}
+.segrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.segrow select{width:auto}
+.dims input{width:84px}
+label.inline{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+label.inline select,label.inline input{width:auto}
 label.f{display:block;margin:0 0 10px}
 label.f>span{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
-input[type=text],input[type=number],select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:560px){.row3{grid-template-columns:repeat(2,minmax(0,1fr))}.input .inrow{flex-direction:column}.input select{width:100%}}
+input[type=text],input[type=number],select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:7px;padding:7px 9px}
 textarea{font-family:var(--mono);font-size:13px;resize:vertical}
-input[type=color]{width:100%;height:32px;border:1px solid var(--line);border-radius:6px;background:var(--field);padding:2px}
+input[type=color]{width:100%;height:34px;border:1px solid var(--line);border-radius:7px;background:var(--field);padding:2px}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
-.chk{display:flex;align-items:center;gap:7px;margin:0 0 9px;font-size:13px;cursor:pointer}
+.chk{display:flex;align-items:center;gap:7px;margin:0 0 8px;font-size:13px;cursor:pointer}
+.chk.small{font-size:12.5px;color:var(--muted)}
 .btns{display:flex;flex-wrap:wrap;gap:6px}
-button.b{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--field);color:var(--ink);padding:6px 11px;border-radius:6px;cursor:pointer}
+button.b{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--field);color:var(--ink);padding:8px 14px;border-radius:8px;cursor:pointer}
 button.b:hover{border-color:var(--accent)}
-button.b.pri{background:var(--accent);border-color:var(--accent);color:#fff}
-.examples{display:flex;flex-wrap:wrap;gap:5px;margin:-2px 0 10px}
-.examples button{font:12px var(--mono);border:1px dashed var(--line);background:transparent;color:var(--muted);padding:2px 7px;border-radius:5px;cursor:pointer}
+button.b:disabled{opacity:.45;cursor:not-allowed}
+button.b.pri{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.b.ghost{background:transparent;color:var(--muted)}
+button.b.ghost:hover{color:var(--ink)}
+.examples{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px}
+.examples button{font:12px var(--mono);border:1px dashed var(--line);background:transparent;color:var(--muted);padding:3px 8px;border-radius:5px;cursor:pointer}
 .examples button:hover{color:var(--accent);border-color:var(--accent)}
-.stage{display:flex;align-items:center;justify-content:center;min-height:220px;padding:24px;border-radius:8px;overflow:auto;
+.stage{display:flex;align-items:center;justify-content:center;min-height:200px;padding:20px;border-radius:9px;overflow:auto;
  background-color:var(--bg);background-image:linear-gradient(45deg,rgba(128,128,128,.08) 25%,transparent 25%,transparent 75%,rgba(128,128,128,.08) 75%),linear-gradient(45deg,rgba(128,128,128,.08) 25%,transparent 25%,transparent 75%,rgba(128,128,128,.08) 75%);background-size:16px 16px;background-position:0 0,8px 8px}
 .stage svg{max-width:none;display:block;box-shadow:0 1px 6px rgba(0,0,0,.12);flex:none}
-.stage.fit svg{max-width:100%;max-height:70vh;width:auto;height:auto}
+.stage.fit svg{max-width:100%;max-height:60vh;width:auto;height:auto}
 .stage:not(.fit){justify-content:flex-start}
-.zoombar{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--muted);flex-wrap:wrap}
-.zoombar button{font:inherit;border:1px solid var(--line);background:var(--field);color:var(--ink);padding:3px 9px;border-radius:5px;cursor:pointer}
-.zoombar button.on{border-color:var(--accent);color:var(--accent)}
 .hlr{fill:transparent;cursor:crosshair}.hlr.on{fill:rgba(47,111,222,.30)}
 .err{color:var(--bad);font-family:var(--mono);font-size:13px;white-space:pre-wrap}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -67,10 +100,11 @@ tr.k-start td:first-child,tr.k-stop td:first-child,tr.k-check td:first-child{box
 tr.k-switch td:first-child,tr.k-fnc td:first-child{box-shadow:inset 3px 0 var(--warn)}
 .math{font-family:var(--mono);font-size:12px;color:var(--muted);word-break:break-all;margin:8px 0 0}
 .grid{display:grid;gap:14px}
-.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px;overflow:hidden}
-.card svg{max-width:100%;height:auto}
-.card .cap{font-size:12px;color:#333;font-family:var(--mono);text-align:center;word-break:break-all}
-.card .err{font-size:12px}
+.bcard{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px;overflow:hidden}
+.bcard svg{max-width:100%;height:auto}
+.bcard .cap{font-size:12px;color:#333;font-family:var(--mono);text-align:center;word-break:break-all}
+.bcard .err{font-size:12px}
+.grid{margin-top:12px}
 .hist{list-style:none;margin:0;padding:0}
 .hist li{display:flex;gap:10px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line);cursor:pointer}
 .hist li:hover{background:var(--accent-soft)}
@@ -109,7 +143,6 @@ details summary{cursor:pointer;color:var(--muted);font-size:12px;margin-bottom:8
 <body>
 <header>
   <h1>Barcode Workbench</h1>
-  <span class="sub">Code 128 · GS1-128 · Code 39 · EAN/UPC · ITF — offline, single file</span>
   <nav class="tabs" id="tabs">
     <button data-v="single" class="on">Single</button>
     <button data-v="batch">Batch</button>
@@ -118,189 +151,166 @@ details summary{cursor:pointer;color:var(--muted);font-size:12px;margin-bottom:8
 </header>
 
 <main>
-<!-- ===================== CONTROLS (shared) ===================== -->
-<div class="col" id="controls">
-  <section class="panel">
-    <h2>Presets</h2>
-    <label class="f"><span>Apply a preset (changes only the settings it contains)</span>
-      <select id="presetSel"></select></label>
-    <div class="row" style="grid-template-columns:1fr auto">
-      <input type="text" id="presetName" placeholder="Name for current settings" spellcheck="false">
-      <button class="b" id="presetSave">Save</button>
-    </div>
-    <label class="chk" style="margin-top:8px"><input type="checkbox" id="presetIncData" checked> Include data and batch list when saving</label>
-    <div class="btns">
-      <button class="b" id="presetDel">Delete selected</button>
-      <button class="b" id="presetExport">Export presets file</button>
-      <button class="b" id="presetCopy">Copy presets file</button>
-      <button class="b" id="presetImport">Import file…</button>
-      <button class="b" id="resetAll">Reset to defaults</button>
-      <input type="file" id="presetFileIn" accept=".js,.json,application/json,text/javascript" hidden>
-    </div>
-    <p class="muted" id="presetStatus" style="margin:8px 0 0"></p>
-  </section>
-  <section class="panel">
-    <h2>Symbology &amp; data</h2>
-    <label class="f"><span>Symbology</span>
-      <select id="sym">
-        <optgroup label="Code 128">
-          <option value="c128">Code 128 — auto (optimal A/B/C)</option>
-          <option value="c128a">Code 128 — force set A</option>
-          <option value="c128b">Code 128 — force set B</option>
-          <option value="c128c">Code 128 — force set C</option>
-          <option value="gs1">GS1-128 (from AIs)</option>
-        </optgroup>
-        <optgroup label="Other">
-          <option value="c39">Code 39</option>
-          <option value="c39x">Code 39 Full ASCII</option>
-          <option value="ean13">EAN-13</option>
-          <option value="ean8">EAN-8</option>
-          <option value="upca">UPC-A</option>
-          <option value="itf">ITF (Interleaved 2 of 5)</option>
-          <option value="itf14">ITF-14</option>
-        </optgroup>
-      </select>
-    </label>
-    <label class="f" id="dataWrap"><span id="dataLabel">Data</span>
-      <textarea id="data" rows="2" spellcheck="false"></textarea>
-    </label>
-    <div class="examples" id="examples"></div>
-    <label class="chk" data-for="c128 c128a c128b c128c"><input type="checkbox" id="esc"> Escapes: <code>\n \t \r \\ \G \xHH {FNC1} {FNC2} {FNC3}</code></label>
-    <label class="chk" data-for="c39 c39x"><input type="checkbox" id="c39check"> Mod-43 check character</label>
-    <div class="row" data-for="c39 c39x itf itf14">
-      <label class="f"><span>Wide : narrow ratio</span><input type="number" id="ratio" min="2" max="3" step="0.25"></label>
-      <label class="f" data-for="itf itf14"><span>Bearer bars</span>
-        <select id="bearer"><option value="none">None</option><option value="tb">Top + bottom</option><option value="frame">Full frame</option></select></label>
-    </div>
-  </section>
+<!-- 1. WHAT TO ENCODE -->
+<section class="card input" id="inputBar">
+  <div class="inrow">
+    <select id="sym" aria-label="Barcode type">
+      <optgroup label="Code 128">
+        <option value="c128">Code 128</option>
+        <option value="c128a">Code 128 · set A only</option>
+        <option value="c128b">Code 128 · set B only</option>
+        <option value="c128c">Code 128 · set C only</option>
+        <option value="gs1">GS1-128</option>
+      </optgroup>
+      <optgroup label="Other">
+        <option value="c39">Code 39</option>
+        <option value="c39x">Code 39 Full ASCII</option>
+        <option value="ean13">EAN-13</option>
+        <option value="ean8">EAN-8</option>
+        <option value="upca">UPC-A</option>
+        <option value="itf">ITF</option>
+        <option value="itf14">ITF-14</option>
+      </optgroup>
+    </select>
+    <label id="dataWrap" class="grow"><span class="sr" id="dataLabel">Data</span>
+      <textarea id="data" rows="1" spellcheck="false" placeholder="Type what the barcode should contain"></textarea></label>
+  </div>
+  <div class="examples" id="examples"></div>
+  <label class="chk small" data-for="c128 c128a c128b c128c"><input type="checkbox" id="esc"> Allow escapes <code>\n \t \xHH {FNC1}</code></label>
+</section>
 
-  <section class="panel">
-    <h2>Geometry</h2>
-    <div class="row3">
-      <label class="f"><span>Module (px)</span><input type="number" id="x" min="1" max="12" step="1"></label>
-      <label class="f"><span>Bar height (px)</span><input type="number" id="h" min="10" max="600" step="1"></label>
-      <label class="f"><span>Quiet zone (X)</span><input type="number" id="quiet" min="0" max="40" step="1"></label>
-    </div>
-    <div class="row3">
-      <label class="f"><span>Padding (px)</span><input type="number" id="pad" min="0" max="80" step="1"></label>
-      <label class="f"><span>Rotation</span><select id="rot"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
-      <label class="f"><span>X-dim (mm)</span><input type="number" id="xmm" min="0.1" max="2" step="0.01"></label>
-    </div>
-  </section>
-
-  <section class="panel">
-    <h2>Text &amp; colour</h2>
-    <label class="chk"><input type="checkbox" id="text"> Human-readable text</label>
-    <div class="row">
-      <label class="f"><span>Font size (px)</span><input type="number" id="fs" min="6" max="60" step="1"></label>
-      <label class="f"><span>Text gap (px)</span><input type="number" id="gap" min="0" max="40" step="1"></label>
-    </div>
-    <label class="f"><span>Override text (blank = automatic)</span><input type="text" id="hrtOverride" spellcheck="false"></label>
-    <div class="row">
-      <label class="f"><span>Bars</span><input type="color" id="fg"></label>
-      <label class="f"><span>Background</span><input type="color" id="bg"></label>
-    </div>
-    <label class="chk"><input type="checkbox" id="transparent"> Transparent background</label>
-  </section>
-
-  <section class="panel">
-    <h2>Export</h2>
-    <label class="f"><span>Output size</span>
-      <select id="outMode">
-        <option value="scale">Scale the design (×)</option>
-        <option value="px">Exact pixels (width × height)</option>
-        <option value="mm">Label size (mm at DPI)</option>
-      </select></label>
-    <div class="row" data-mode="px">
-      <label class="f"><span>Width (px)</span><input type="number" id="outW" min="16" max="20000" step="1"></label>
-      <label class="f"><span>Height (px)</span><input type="number" id="outH" min="16" max="20000" step="1"></label>
-    </div>
-    <div class="row" data-mode="mm">
-      <label class="f"><span>Width (mm)</span><input type="number" id="outWmm" min="5" max="1000" step="0.1"></label>
-      <label class="f"><span>Height (mm)</span><input type="number" id="outHmm" min="5" max="1000" step="0.1"></label>
-    </div>
-    <div class="examples" id="sizeChips" data-mode="px mm"></div>
-    <div class="row">
-      <label class="f" data-mode="scale"><span>Scale ×</span><input type="number" id="scale" min="1" max="16" step="1"></label>
-      <label class="f" data-mode="px mm"><span>Bar height</span><select id="outFit"><option value="fill">Fill the frame</option><option value="keep">Keep design proportions</option></select></label>
-      <label class="f"><span>DPI</span><input type="number" id="dpi" min="72" max="2400" step="1"></label>
-    </div>
-    <label class="chk" data-mode="px mm"><input type="checkbox" id="outFrac"> Stretch bars to exact width (fractional pixels, softer edges)</label>
-    <label class="chk"><input type="checkbox" id="printLabel"> Label printer: one barcode per page, page = output size, no margins</label>
-    <div id="outInfo" class="muted" style="margin:0 0 10px;font-variant-numeric:tabular-nums"></div>
-    <div class="btns">
-      <button class="b pri" id="dlSvg">SVG</button>
-      <button class="b pri" id="dlPng">PNG</button>
-      <button class="b" id="cpSvg">Copy SVG</button>
-      <button class="b" id="cpPng">Copy PNG</button>
-      <button class="b" id="prt">Print (actual size)</button>
-      <button class="b" id="share">Copy link</button>
-    </div>
-    <p class="muted" style="margin:8px 0 0">Shortcuts: Ctrl+S SVG · Ctrl+Shift+S PNG · Ctrl+P print. Settings live in the URL hash, so a bookmark restores this exact barcode.</p>
-  </section>
-</div>
-
-<!-- ===================== SINGLE VIEW ===================== -->
-<div class="view on" data-view="single">
-<div class="col">
-  <section class="panel">
-    <h2>Preview</h2>
-    <div class="stage" id="stage"></div>
-    <div class="zoombar"><button data-z="fit">Fit</button><button data-z="100">100% (real pixels)</button><span id="zoomInfo"></span></div>
-    <div id="hoverInfo" class="muted" style="min-height:18px;margin-top:6px"></div>
-  </section>
-  <section class="panel">
-    <h2>Analysis</h2>
+<!-- 2. RESULT + ACTIONS (single) -->
+<section class="card result view on" data-view="single">
+  <div class="rhead">
     <div class="chips" id="chips"></div>
-    <div class="kv" id="kv"></div>
-    <ul class="lints" id="lints"></ul>
-    <details open><summary>Symbol breakdown (hover rows or bars)</summary>
-      <div class="tblwrap"><table><thead><tr><th>#</th><th>Set</th><th>Value</th><th>Meaning</th><th>Widths</th><th>Modules</th></tr></thead><tbody id="tbody"></tbody></table></div>
-      <div class="math" id="math"></div>
-    </details>
-  </section>
-</div>
-</div>
+    <div class="seg" id="zoomBar"><button data-z="fit">Fit</button><button data-z="100">100%</button></div>
+  </div>
+  <div class="stage" id="stage"></div>
+  <div class="actions">
+    <button class="b pri" id="dlPng" title="Ctrl+Shift+S">Save PNG</button>
+    <button class="b" id="dlSvg" title="Ctrl+S">Save SVG</button>
+    <button class="b" id="cpPng">Copy PNG</button>
+    <button class="b" id="cpSvg">Copy SVG</button>
+    <button class="b" id="prt" title="Ctrl+P">Print</button>
+    <button class="b ghost" id="share">Copy link</button>
+  </div>
+  <div class="outline" id="outInfo"></div>
+  <div class="outline muted" id="zoomInfo"></div>
+</section>
 
-<!-- ===================== BATCH VIEW ===================== -->
-<div class="view" data-view="batch">
-<div class="col">
-  <section class="panel">
-    <h2>Batch</h2>
-    <label class="f"><span>One value per line. Optional caption after a TAB. Uses the symbology and settings on the left.</span>
-      <textarea id="batch" rows="7" spellcheck="false"></textarea></label>
-    <div class="row3">
-      <label class="f"><span>Columns</span><input type="number" id="cols" min="1" max="8" step="1"></label>
-      <label class="f"><span>Sequence start</span><input type="text" id="seqStart" placeholder="e.g. SKU-0001"></label>
-      <label class="f"><span>Count</span><input type="number" id="seqCount" min="1" max="1000" value="20"></label>
-    </div>
-    <div class="btns">
-      <button class="b" id="seqGen">Generate sequence</button>
-      <button class="b pri" id="batchPrint">Print sheet</button>
-      <button class="b" id="batchSvg">Download sheet SVG</button>
-      <button class="b pri" id="batchZipPng">All as PNG (ZIP)</button>
-      <button class="b pri" id="batchZipSvg">All as SVG (ZIP)</button>
-    </div>
-    <label class="chk" style="margin:10px 0 0"><input type="checkbox" id="batchSeparate"> Separate files instead of one ZIP (the browser may ask to allow multiple downloads)</label>
-    <p class="muted" style="margin:6px 0 0">In this tab, Ctrl+S downloads all as SVG and Ctrl+Shift+S all as PNG, after you confirm. Files use the size settings under Export.</p>
-    <div>
-      <span class="muted" id="batchStat" style="align-self:center"></span>
-    </div>
-  </section>
-  <section class="panel"><div class="grid" id="batchGrid"></div></section>
-</div>
-</div>
+<!-- 2b. BATCH -->
+<section class="card view" data-view="batch">
+  <label class="f"><span>One value per line · optional caption after a TAB · uses the type above and the settings below</span>
+    <textarea id="batch" rows="6" spellcheck="false"></textarea></label>
+  <div class="inrow wrap">
+    <input type="text" id="seqStart" placeholder="Sequence start, e.g. SKU-0001" style="flex:1 1 180px">
+    <input type="number" id="seqCount" min="1" max="1000" value="20" aria-label="Count" style="width:90px">
+    <button class="b" id="seqGen">Fill sequence</button>
+    <label class="inline">Columns <input type="number" id="cols" min="1" max="8" step="1" style="width:64px"></label>
+  </div>
+  <div class="actions">
+    <button class="b pri" id="batchZipPng" title="Ctrl+Shift+S">Save all PNG</button>
+    <button class="b" id="batchZipSvg" title="Ctrl+S">Save all SVG</button>
+    <button class="b" id="batchPrint" title="Ctrl+P">Print all</button>
+    <button class="b ghost" id="batchSvg">One SVG sheet</button>
+    <span class="muted" id="batchStat"></span>
+  </div>
+  <label class="chk small"><input type="checkbox" id="batchSeparate"> Separate files instead of one ZIP</label>
+  <div class="grid" id="batchGrid"></div>
+</section>
 
-<!-- ===================== HISTORY VIEW ===================== -->
-<div class="view" data-view="history">
-<div class="col">
-  <section class="panel">
-    <h2>History <button class="b" id="histClear" style="float:right;margin-top:-6px">Clear</button></h2>
-    <p class="muted">Single barcodes and batches are saved when you export, copy or print them, with the settings used at the time. Click one to restore it. Stored only in this browser.</p>
-    <div class="zoombar" id="histFilter" style="margin:0 0 8px"><button data-f="all" class="on">All</button><button data-f="single">Single</button><button data-f="batch">Batch</button></div>
-    <ul class="hist" id="hist"></ul>
-  </section>
-</div>
+<!-- 2c. HISTORY -->
+<section class="card view" data-view="history">
+  <div class="rhead">
+    <div class="seg" id="histFilter"><button data-f="all" class="on">All</button><button data-f="single">Single</button><button data-f="batch">Batch</button></div>
+    <button class="b ghost" id="histClear">Clear all</button>
+  </div>
+  <p class="muted">Saved when you save, copy or print, with the settings used. Click one to restore it.</p>
+  <ul class="hist" id="hist"></ul>
+</section>
+
+<!-- 3. SETTINGS (shared by single + batch) -->
+<div id="settings">
+<details class="card sec" open>
+  <summary>Size</summary>
+  <div class="segrow">
+    <select id="outMode" aria-label="Size mode">
+      <option value="scale">Scale ×</option>
+      <option value="px">Exact pixels</option>
+      <option value="mm">Label size (mm)</option>
+    </select>
+    <span data-mode="scale"><input type="number" id="scale" min="1" max="16" step="1" aria-label="Scale" style="width:70px"></span>
+    <span data-mode="px" class="dims"><input type="number" id="outW" min="16" max="20000" step="1" aria-label="Width px"> × <input type="number" id="outH" min="16" max="20000" step="1" aria-label="Height px"> px</span>
+    <span data-mode="mm" class="dims"><input type="number" id="outWmm" min="5" max="1000" step="0.1" aria-label="Width mm"> × <input type="number" id="outHmm" min="5" max="1000" step="0.1" aria-label="Height mm"> mm</span>
+    <label class="inline">at <input type="number" id="dpi" min="72" max="2400" step="1" style="width:80px"> dpi</label>
+  </div>
+  <div class="examples" id="sizeChips" data-mode="px mm"></div>
+  <div data-mode="px mm" class="inrow wrap">
+    <label class="inline">Bar height <select id="outFit"><option value="fill">fill the frame</option><option value="keep">keep proportions</option></select></label>
+    <label class="chk small"><input type="checkbox" id="outFrac"> Stretch to exact width (softer edges)</label>
+  </div>
+  <label class="chk small"><input type="checkbox" id="printLabel"> Label printer: one per page, page = this size, no margins</label>
+</details>
+
+<details class="card sec">
+  <summary>Look</summary>
+  <div class="row3">
+    <label class="f"><span>Bar width (px)</span><input type="number" id="x" min="1" max="12" step="1"></label>
+    <label class="f"><span>Bar height (px)</span><input type="number" id="h" min="10" max="600" step="1"></label>
+    <label class="f"><span>Rotation</span><select id="rot"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
+  </div>
+  <div class="row3">
+    <label class="f"><span>Quiet zone (bars)</span><input type="number" id="quiet" min="0" max="40" step="1"></label>
+    <label class="f"><span>Padding (px)</span><input type="number" id="pad" min="0" max="80" step="1"></label>
+    <label class="f"><span>Target bar width (mm)</span><input type="number" id="xmm" min="0.1" max="2" step="0.01"></label>
+  </div>
+  <div class="row3" data-for="c39 c39x itf itf14">
+    <label class="f"><span>Wide : narrow</span><input type="number" id="ratio" min="2" max="3" step="0.25"></label>
+    <label class="f" data-for="itf itf14"><span>Bearer bars</span><select id="bearer"><option value="none">None</option><option value="tb">Top + bottom</option><option value="frame">Frame</option></select></label>
+    <label class="chk small" data-for="c39 c39x" style="align-self:end"><input type="checkbox" id="c39check"> Check character</label>
+  </div>
+  <hr>
+  <div class="row3">
+    <label class="chk small" style="align-self:end"><input type="checkbox" id="text"> Show text</label>
+    <label class="f"><span>Text size (px)</span><input type="number" id="fs" min="6" max="60" step="1"></label>
+    <label class="f"><span>Text gap (px)</span><input type="number" id="gap" min="0" max="40" step="1"></label>
+  </div>
+  <label class="f"><span>Custom text (blank = automatic)</span><input type="text" id="hrtOverride" spellcheck="false"></label>
+  <div class="row3">
+    <label class="f"><span>Bars</span><input type="color" id="fg"></label>
+    <label class="f"><span>Background</span><input type="color" id="bg"></label>
+    <label class="chk small" style="align-self:end"><input type="checkbox" id="transparent"> Transparent</label>
+  </div>
+</details>
+
+<details class="card sec">
+  <summary>Presets <span class="muted" style="font-weight:400" id="presetSum"></span></summary>
+  <div class="inrow">
+    <select id="presetSel" class="grow" aria-label="Apply preset"></select>
+    <button class="b ghost" id="presetDel">Delete</button>
+  </div>
+  <div class="inrow">
+    <input type="text" id="presetName" class="grow" placeholder="Name for current settings" spellcheck="false">
+    <button class="b" id="presetSave">Save</button>
+  </div>
+  <label class="chk small"><input type="checkbox" id="presetIncData" checked> Include data and batch list</label>
+  <div class="actions tight">
+    <button class="b ghost" id="presetExport">Export file</button>
+    <button class="b ghost" id="presetCopy">Copy file text</button>
+    <button class="b ghost" id="presetImport">Import file…</button>
+    <button class="b ghost" id="resetAll">Reset everything</button>
+    <input type="file" id="presetFileIn" accept=".js,.json,application/json,text/javascript" hidden>
+  </div>
+  <p class="muted" id="presetStatus"></p>
+</details>
+
+<details class="card sec view on" data-view="single">
+  <summary>Details <span class="muted" style="font-weight:400">· checks, symbol breakdown, checksum</span></summary>
+  <div class="kv" id="kv"></div>
+  <ul class="lints" id="lints"></ul>
+  <div class="tblwrap"><table><thead><tr><th>#</th><th>Set</th><th>Value</th><th>Meaning</th><th>Widths</th><th>Modules</th></tr></thead><tbody id="tbody"></tbody></table></div>
+  <div class="math" id="math"></div>
+</details>
 </div>
 </main>
 <footer id="foot"></footer>
@@ -827,7 +837,7 @@ function fromEl(el){
 }
 function syncVisibility(){
   $$('[data-for]').forEach(el=>{ el.style.display = el.dataset.for.split(' ').includes(S.sym)?'':'none'; });
-  $('#dataLabel').textContent='Data — '+HINTS[S.sym];
+  $('#dataLabel').textContent='Data — '+HINTS[S.sym]; $('#data').placeholder=HINTS[S.sym];
   $('#examples').innerHTML=(EXAMPLES[S.sym]||[]).map(e=>`<button data-ex="${e.replace(/"/g,'&quot;')}">${e.replace(/</g,'&lt;')}</button>`).join('');
   $$('[data-mode]').forEach(el=>{ el.style.display = el.dataset.mode.split(' ').includes(S.outMode)?'':'none'; });
   const chips = S.outMode==='px' ? SIZE_PX : SIZE_MM;
@@ -890,46 +900,49 @@ function render(){
   const stage=$('#stage');
   try{ ENC=BC.encode(S.sym,S.data,S); }
   catch(e){ ENC=null; stage.innerHTML=`<div class="err">${e.message.replace(/</g,'&lt;')}</div>`;
+    setActions(false); $('#outInfo').textContent=''; $('#zoomInfo').textContent='';
     $('#chips').innerHTML='<span class="chip bad">Not encodable</span>'; $('#kv').innerHTML=''; $('#lints').innerHTML=''; $('#tbody').innerHTML=''; $('#math').textContent=''; return; }
   const r=BC.renderSVG(ENC,opts(ENC,{interactive:true}));
   let ex=null, exErr='';
   try{ ex=exportSVG(ENC, true); }catch(err){ exErr=err.message; }
   stage.innerHTML = ex ? ex.svg : r.svg;
   stage.classList.toggle('fit', S.zoom!=='100');
-  $$('.zoombar button').forEach(b=>b.classList.toggle('on',b.dataset.z===S.zoom));
+  $$('#zoomBar button').forEach(b=>b.classList.toggle('on',b.dataset.z===S.zoom));
   updateZoomInfo(ex);
   $('#outInfo').innerHTML = ex
-    ? `Output <b>${ex.w} × ${ex.h} px</b> · ${+ex.modPx.toFixed(3)} px per module (${(ex.modPx/S.dpi*25.4).toFixed(3)} mm at ${S.dpi} dpi) · bars ${Math.round(ex.barH)} px tall`+
-      ` · prints at ${printSize(ex).map(v=>v.toFixed(1)).join(' × ')} mm`+(ex.spareW>0?` · ${ex.spareW} px spare width, split left/right`:'')
+    ? `<b>${ex.w} × ${ex.h} px</b> · prints at <b>${printSize(ex).map(v=>v.toFixed(1)).join(' × ')} mm</b> (${S.dpi} dpi)`+
+      ((()=>{ const [pw,ph]=printSize(ex); return !S.printLabel && (pw>190||ph>257) ? ` · <span style="color:var(--warn)">larger than a Letter/A4 page with 10 mm margins; the browser will shrink it, so lower the scale or raise the DPI</span>` : ''; })())
     : `<span class="err">${exErr.replace(/</g,'&lt;')}</span>`;
+  setActions(true);
   analyse(r, ex);
   if (currentView==='batch') renderBatch();
 }
 
+function setActions(on){ ['dlPng','dlSvg','cpPng','cpSvg','prt','share'].forEach(id=>$('#'+id).disabled=!on); }
 function updateZoomInfo(ex){
   const el=$('#stage svg'), zi=$('#zoomInfo');
-  if (!ex || !el){ zi.textContent='Export not possible at this size; showing the design instead.'; return; }
+  if (!ex || !el){ zi.textContent='Showing the design; it does not fit the chosen size.'; return; }
   const pct=Math.round(100*el.getBoundingClientRect().width/el.width.baseVal.value);
-  zi.textContent=`This is the exported image: ${ex.w} × ${ex.h} px, shown at ${pct}%.`;
+  zi.textContent= pct===100 ? 'Shown at actual pixels — this is exactly what you save.' : `Shown at ${pct}% — this is exactly what you save.`;
 }
-$('.zoombar').addEventListener('click',e=>{ const b=e.target.closest('button'); if (!b) return; S.zoom=b.dataset.z; render(); });
+$('#zoomBar').addEventListener('click',e=>{ const b=e.target.closest('button'); if (!b) return; S.zoom=b.dataset.z; render(); });
 window.addEventListener('resize',()=>{ clearTimeout(updateZoomInfo.t); updateZoomInfo.t=setTimeout(()=>{ if (ENC) render(); },150); });
 function analyse(r, ex){
   const e=ENC, chips=[], kv=[], lints=[];
-  chips.push(`<span class="chip">${e.name}</span>`);
   if (e.kind==='c128'){
     try{ const d=BC.c128Decode(e.widths); const ok=JSON.stringify(d)===JSON.stringify(e.tokens);
-      chips.push(ok?'<span class="chip ok">Verified: independent decode matches input</span>':'<span class="chip bad">Decode mismatch</span>'); }
+      chips.push(ok?'<span class="chip ok" title="An independent decoder read the bars back and got exactly your data">✓ Verified</span>':'<span class="chip bad">Decode mismatch</span>'); }
     catch(err){ chips.push(`<span class="chip bad">Decode failed: ${err.message}</span>`); }
     const sets=new Set(e.syms.filter(s=>s.set!==null).map(s=>s.set));
-    chips.push(`<span class="chip">Sets used: ${[...sets].sort().map(s=>BC.SETN[s]).join(', ')}</span>`);
+    kv.push(['Code sets used',[...sets].sort().map(s=>BC.SETN[s]).join(', ')]);
   }
   const dataSyms=e.syms.length;
+  kv.unshift(['Type',e.name]);
   kv.push(['Symbols',dataSyms],['Modules (incl. quiet)',r.modules],['Image size',`${r.w} × ${r.h} px`]);
   const physW=r.modules*S.xmm, mmPerPx=S.xmm/S.x;
   kv.push([`Width @ X=${S.xmm} mm`,`${physW.toFixed(1)} mm`],['Bar height @ X-dim',`${(S.h*mmPerPx).toFixed(1)} mm`]);
   const dots=ex?ex.modPx:S.x*S.scale, effX=dots/S.dpi*25.4;
-  if (ex) kv.push(['Export size',`${ex.w} × ${ex.h} px`]);
+  if (ex){ kv.push(['Export size',`${ex.w} × ${ex.h} px`],['Pixels per bar',`${+ex.modPx.toFixed(3)}`],['Bar area height',`${Math.round(ex.barH)} px`]); if (ex.spareW>0) kv.push(['Spare width',`${ex.spareW} px (centred)`]); }
   kv.push([`Export X-dim @ ${S.dpi} dpi`,`${effX.toFixed(3)} mm (${(effX/0.0254).toFixed(1)} mil)`]);
   const ideal=Math.max(1,Math.round(S.xmm/25.4*S.dpi));
   if (e.baselines){
@@ -966,8 +979,9 @@ function analyse(r, ex){
 function hl(i,on){
   $$(`.hlr[data-i="${i}"]`).forEach(r=>r.classList.toggle('on',on));
   const tr=$(`#tbody tr[data-i="${i}"]`); if (tr){ tr.classList.toggle('on',on); if (on) tr.scrollIntoView({block:'nearest'}); }
-  if (on && ENC){ const s=ENC.syms[i]; $('#hoverInfo').textContent=`#${i} · ${s.label} · value ${s.v} · widths ${s.pattern}`; }
-  else $('#hoverInfo').textContent='';
+  const zi=$('#zoomInfo');
+  if (on && ENC){ const s=ENC.syms[i]; if (!zi.dataset.keep) zi.dataset.keep=zi.textContent; zi.textContent=`Symbol #${i}: ${s.label} · value ${s.v} · widths ${s.pattern}`; }
+  else if (zi.dataset.keep!==undefined){ zi.textContent=zi.dataset.keep; delete zi.dataset.keep; }
 }
 $('#stage').addEventListener('mouseover',e=>{ const r=e.target.closest('.hlr'); if (r) hl(r.dataset.i,true); });
 $('#stage').addEventListener('mouseout',e=>{ const r=e.target.closest('.hlr'); if (r) hl(r.dataset.i,false); });
@@ -1005,8 +1019,7 @@ async function copyText(t){ try{ await navigator.clipboard.writeText(t); return 
 /* Physical print size of the exported image: same pixels as PNG/SVG export, mapped to mm. */
 function printSize(ex){
   if (S.outMode==='mm') return [S.outWmm, S.outHmm];
-  if (S.outMode==='px') return [ex.w/S.dpi*25.4, ex.h/S.dpi*25.4];
-  const k=S.xmm/(S.x*S.scale); return [ex.w*k, ex.h*k];      // scale mode: one design module = X-dim
+  return [ex.w/S.dpi*25.4, ex.h/S.dpi*25.4];                 // px and scale: the PNG's pixels at its DPI
 }
 function printSVG(enc){
   const ex=exportSVG(enc), [wmm,hmm]=printSize(ex);
@@ -1139,10 +1152,11 @@ function renderBatch(){
   const items=batchItems(), grid=$('#batchGrid'); let ok=0;
   grid.style.gridTemplateColumns=`repeat(${Math.max(1,Math.min(8,S.cols|0))},minmax(0,1fr))`;
   grid.innerHTML=items.map(({d,cap})=>{
-    try{ const e=BC.encode(S.sym,d,S); ok++; return `<div class="card">${BC.renderSVG(e,opts(e)).svg}${cap?`<div class="cap">${cap.replace(/</g,'&lt;')}</div>`:''}</div>`; }
-    catch(err){ return `<div class="card"><div class="cap">${d.replace(/</g,'&lt;')}</div><div class="err">${err.message.replace(/</g,'&lt;')}</div></div>`; }
+    try{ const e=BC.encode(S.sym,d,S); ok++; return `<div class="bcard">${BC.renderSVG(e,opts(e)).svg}${cap?`<div class="cap">${cap.replace(/</g,'&lt;')}</div>`:''}</div>`; }
+    catch(err){ return `<div class="bcard"><div class="cap">${d.replace(/</g,'&lt;')}</div><div class="err">${err.message.replace(/</g,'&lt;')}</div></div>`; }
   }).join('') || '<p class="muted">Add lines above.</p>';
-  $('#batchStat').textContent=items.length?`${ok}/${items.length} encodable`:'';
+  let sz=''; try{ const T=outTarget(); sz = T ? ` · ${T[0]} × ${T[1]} px each` : ` · scale ×${S.scale}`; }catch(e){}
+  $('#batchStat').textContent=items.length?`${ok}/${items.length} encodable${sz}`:'';
 }
 $('#batchPrint').onclick=()=>{
   const items=[]; let firstErr='';
@@ -1216,6 +1230,7 @@ function showView(v){
   $$('.view').forEach(el=>el.classList.toggle('on',el.dataset.view===v));
   $('#dataWrap').style.display = v==='batch'?'none':'';
   $('#examples').style.display = v==='batch'?'none':'';
+  $('#inputBar').style.display = $('#settings').style.display = v==='history'?'none':'';
   if (v==='batch') renderBatch(); if (v==='history') renderHist();
 }
 $('#tabs').onclick=e=>{ const b=e.target.closest('button'); if (b) showView(b.dataset.v); };
@@ -1238,6 +1253,7 @@ function renderPresets(sel=''){
     (f.length?'<optgroup label="From barcode-presets.js">'+f.map((p,i)=>`<option value="f:${i}">${o(p.name)}${p.default?' (default)':''}</option>`).join('')+'</optgroup>':'')+
     (b.length?'<optgroup label="Saved in this browser">'+b.map((p,i)=>`<option value="b:${i}">${o(p.name)}${p.default?' (default)':''}</option>`).join('')+'</optgroup>':'');
   $('#presetSel').value=sel;
+  $('#presetSum').textContent = (f.length||b.length) ? `· ${f.length} from file, ${b.length} saved` : '· none yet';
 }
 function pickPreset(){ const v=$('#presetSel').value; if (!v) return null; const [src,i]=v.split(':'); return {src,i:+i,p:(src==='f'?filePresets:getBrowserPresets())[+i]}; }
 $('#presetSel').addEventListener('change',()=>{
