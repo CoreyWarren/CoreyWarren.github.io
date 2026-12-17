@@ -331,7 +331,38 @@ details summary{cursor:pointer;color:var(--muted);font-size:12px;margin-bottom:8
 <!-- ===================== CORE (no DOM) ===================== -->
 <!-- Optional: barcode-presets.js in the same folder. Missing file is fine. -->
 <script>window.__presetFile='pending';</script>
-<script src="barcode-presets.js" onload="window.__presetFile='loaded'" onerror="window.__presetFile='missing'"></script>
+<script>
+/* Barcode Workbench presets. Keep this file in the same folder as the HTML.
+   Each preset: { "name": "...", "default": true (optional, applied on first launch), "settings": { ... } }
+   Settings left out are not changed when the preset is applied.
+   Keys: sym (c128 c128a c128b c128c gs1 c39 c39x ean13 ean8 upca itf itf14), data, esc, c39check, ratio,
+         bearer (none tb frame), x, h, quiet, pad, rot, xmm, text, fs, gap, hrtOverride, fg, bg,
+         transparent, scale, dpi, cols, batch */
+window.BARCODE_PRESETS = [
+  {
+    "name": "Asset tag — Code 128, small",
+    "settings": { "sym": "c128", "data": "ASSET-000123", "x": 2, "h": 50, "quiet": 10, "fs": 12, "gap": 3, "xmm": 0.25, "scale": 2, "dpi": 203 }
+  },
+  {
+    "name": "Shipping label — GS1-128",
+    "settings": { "sym": "gs1", "data": "(01)09501101530003(17)271231(10)ABC123", "x": 3, "h": 120, "quiet": 10, "fs": 16, "xmm": 0.5, "scale": 2, "dpi": 300 }
+  },
+  {
+    "name": "Retail — EAN-13",
+    "settings": { "sym": "ean13", "data": "590123412345", "x": 3, "h": 90, "quiet": 11, "fs": 18, "gap": 3, "xmm": 0.33 }
+  },
+  {
+    "name": "Carton — ITF-14 with frame",
+    "settings": { "sym": "itf14", "data": "1540014128876", "ratio": 2.5, "bearer": "frame", "x": 2, "h": 100, "quiet": 10, "xmm": 0.5 }
+  },
+  {
+    "name": "Geometry only — big and bold (keeps your data)",
+    "settings": { "x": 4, "h": 160, "fs": 22, "gap": 6 }
+  }
+];
+
+window.__presetFile='loaded';
+</script>
 <script id="core">
 'use strict';
 const BC = (() => {
@@ -1303,6 +1334,56 @@ $('#presetStatus').textContent=presetMsg+' Started from '+startSource+'.';
 const st=BC.selfTest();
 $('#foot').textContent = st.length ? 'Self-test FAILED: '+st.join(', ') : 'Self-test passed: pattern tables checked and Code 128 encode→decode round-trips verified on load.';
 render();
+</script>
+<!-- Snap Fulfil capture bookmarklet panel (adds one card; does not run the bookmarklet here) -->
+<script>
+/*
+  Snap Fulfil capture bookmarklet panel for Barcode Workbench.
+  Adds one collapsible card to the page with the bookmarklet code,
+  a button to drag to the bookmarks bar, and a copy button.
+  It does not run the bookmarklet on this page.
+*/
+(function () {
+  var CODE = "javascript:(function () {var KEEP_TEXT = { BUTTON: 1, TH: 1, LABEL: 1, LEGEND: 1, CAPTION: 1,H1: 1, H2: 1, H3: 1, H4: 1, H5: 1, H6: 1 };var KEEP_ATTR = { id: 1, \"class\": 1, name: 1, type: 1, role: 1, \"for\": 1,colspan: 1, rowspan: 1, disabled: 1, readonly: 1,checked: 1, selected: 1, tabindex: 1, placeholder: 1 };var SKIP_CONTENT = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEMPLATE: 1, SVG: 1 };var stats = { elements: 0, frames: 0, blockedFrames: 0 };function mask(s) {return String(s).replace(/[A-Za-z\\u00C0-\\u024F]/g, \"x\").replace(/[0-9]/g, \"9\");}function maskQuoted(s) {return s.replace(/(['\"])(.*?)\\1/g, function (m, q, inner) { return q + mask(inner) + q; });}function maskUrl(s) {var i = s.search(/[?#]/);return i < 0 ? s.replace(/[0-9]/g, \"9\") : s.slice(0, i).replace(/[0-9]/g, \"9\") + mask(s.slice(i));}function isButtonLike(el) {var t = el.tagName;var type = (el.getAttribute(\"type\") || \"\").toLowerCase();return t === \"BUTTON\" || t === \"A\" || el.getAttribute(\"role\") === \"button\" ||(t === \"INPUT\" && (type === \"button\" || type === \"submit\" || type === \"reset\"));}function keepText(textNode) {var inLink = false;for (var e = textNode.parentElement; e; e = e.parentElement) {if (KEEP_TEXT[e.tagName]) return true;if (e.tagName === \"A\") inLink = true;if (e.tagName === \"TD\" || e.tagName === \"TR\" || e.tagName === \"TABLE\") return false;}return inLink;}function attrs(el) {var out = \"\";for (var i = 0; i < el.attributes.length; i++) {var a = el.attributes[i], n = a.name.toLowerCase(), v = a.value;if (n === \"style\") continue;if (KEEP_ATTR[n]) {  }else if (n.indexOf(\"on\") === 0) v = maskQuoted(v);else if (n === \"href\" || n === \"src\" || n === \"action\") v = maskUrl(v);else if (n === \"value\" && isButtonLike(el)) {  }else if ((n === \"title\" || n === \"aria-label\" || n === \"alt\") && isButtonLike(el)) {  }else v = mask(v);out += \" \" + n + '=\"' + v.replace(/\"/g, \"&quot;\") + '\"';}var t = el.tagName;if ((t === \"INPUT\" || t === \"TEXTAREA\" || t === \"SELECT\") && !isButtonLike(el) && el.value) {out += ' cap-value=\"' + mask(el.value) + '\"';}if (el.getClientRects && el.getClientRects().length === 0 && t !== \"HTML\" && t !== \"HEAD\" &&t !== \"BODY\" && t.indexOf(\"META\") < 0) {out += ' cap-hidden=\"1\"';}return out;}function pad(depth) { return new Array(depth + 1).join(\"  \"); }function walk(node, depth) {if (node.nodeType === 3) {var txt = node.nodeValue.replace(/\\s+/g, \" \").trim();if (!txt) return \"\";return pad(depth) + (keepText(node) ? txt : mask(txt)) + \"\\n\";}if (node.nodeType !== 1) return \"\";stats.elements++;var tag = node.tagName.toLowerCase();var s = pad(depth) + \"<\" + tag + attrs(node) + \">\\n\";if (SKIP_CONTENT[node.tagName.toUpperCase()]) {return s + pad(depth + 1) + \"[content skipped]\\n\" + pad(depth) + \"</\" + tag + \">\\n\";}if (tag === \"iframe\" || tag === \"frame\") {stats.frames++;var doc = null;try { doc = node.contentDocument; } catch (e) { doc = null; }if (doc && doc.documentElement) {s += pad(depth + 1) + \"[FRAME START \" + maskUrl(String(doc.location.href)) + \"]\\n\";s += walk(doc.documentElement, depth + 1);s += pad(depth + 1) + \"[FRAME END]\\n\";} else {stats.blockedFrames++;s += pad(depth + 1) + \"[FRAME BLOCKED: from another site, cannot be read]\\n\";}}if (node.shadowRoot) {s += pad(depth + 1) + \"[SHADOW START]\\n\";for (var c = node.shadowRoot.firstChild; c; c = c.nextSibling) s += walk(c, depth + 2);s += pad(depth + 1) + \"[SHADOW END]\\n\";}for (var ch = node.firstChild; ch; ch = ch.nextSibling) s += walk(ch, depth + 1);return s + pad(depth) + \"</\" + tag + \">\\n\";}var now = new Date();var stamp = now.toISOString().replace(/[:.]/g, \"-\").slice(0, 19);var header =\"SNAP LAYOUT CAPTURE\\n\" +\"Captured: \" + now.toString() + \"\\n\" +\"Page: \" + maskUrl(location.href) + \"\\n\" +\"Title: \" + mask(document.title) + \"\\n\" +\"Window: \" + innerWidth + \"x\" + innerHeight + \"\\n\" +\"Masking: letters -> x, digits -> 9, except labels, buttons and column headers.\\n\" +\"==========================================================\\n\";var body = walk(document.documentElement, 0);var text = header + \"Elements: \" + stats.elements + \", frames: \" + stats.frames +\", blocked frames: \" + stats.blockedFrames + \"\\n\\n\" + body;var blob = new Blob([text], { type: \"text/plain\" });var a = document.createElement(\"a\");a.href = URL.createObjectURL(blob);a.download = \"snap-capture-\" + stamp + \".txt\";document.body.appendChild(a);a.click();a.remove();alert(\"Saved snap-capture-\" + stamp + \".txt\\n\" + stats.elements + \" elements, \" +stats.frames + \" frames (\" + stats.blockedFrames + \" blocked).\");})();";
+  var READABLE = "/*\n  SNAP PAGE LAYOUT CAPTURE (bookmarklet, readable version)\n\n  What it does, when you click the bookmark:\n    1. Reads the page you are looking at (and any frames inside it).\n    2. Writes out its layout: tags, ids, class names, button labels, column headers.\n    3. Replaces every other piece of text with a placeholder that keeps only its\n       shape: letters become x, digits become 9. \"John Smith 4471\" -> \"xxxx xxxxx 9999\".\n    4. Saves the result as a .txt file through Chrome's normal download.\n\n  What it never does: click, type, change the page, or send anything anywhere.\n  It only runs when the bookmark is clicked, and stops when the file is saved.\n*/\n(function () {\n  /* Text inside these tags is kept as-is: they hold labels, not customer data. */\n  var KEEP_TEXT = { BUTTON: 1, TH: 1, LABEL: 1, LEGEND: 1, CAPTION: 1,\n                    H1: 1, H2: 1, H3: 1, H4: 1, H5: 1, H6: 1 };\n\n  /* These attributes describe structure, so they are kept as-is. */\n  var KEEP_ATTR = { id: 1, \"class\": 1, name: 1, type: 1, role: 1, \"for\": 1,\n                    colspan: 1, rowspan: 1, disabled: 1, readonly: 1,\n                    checked: 1, selected: 1, tabindex: 1, placeholder: 1 };\n\n  /* Tags whose content is skipped entirely. */\n  var SKIP_CONTENT = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEMPLATE: 1, SVG: 1 };\n\n  var stats = { elements: 0, frames: 0, blockedFrames: 0 };\n\n  /* Keep the shape of a value, hide its content. */\n  function mask(s) {\n    return String(s).replace(/[A-Za-z\\u00C0-\\u024F]/g, \"x\").replace(/[0-9]/g, \"9\");\n  }\n\n  /* Hide the contents of quoted strings, keep the code around them\n     (used for onclick and similar, so function names stay readable). */\n  function maskQuoted(s) {\n    return s.replace(/(['\"])(.*?)\\1/g, function (m, q, inner) { return q + mask(inner) + q; });\n  }\n\n  /* Keep the address up to \"?\", hide everything after it. */\n  function maskUrl(s) {\n    var i = s.search(/[?#]/);\n    return i < 0 ? s.replace(/[0-9]/g, \"9\") : s.slice(0, i).replace(/[0-9]/g, \"9\") + mask(s.slice(i));\n  }\n\n  function isButtonLike(el) {\n    var t = el.tagName;\n    var type = (el.getAttribute(\"type\") || \"\").toLowerCase();\n    return t === \"BUTTON\" || t === \"A\" || el.getAttribute(\"role\") === \"button\" ||\n      (t === \"INPUT\" && (type === \"button\" || type === \"submit\" || type === \"reset\"));\n  }\n\n  /* Should this piece of text be kept? Yes if it sits inside a label-type tag.\n     Link text (menus, tabs) is kept too, unless the link is inside a table,\n     where links usually hold order numbers or names. */\n  function keepText(textNode) {\n    var inLink = false;\n    for (var e = textNode.parentElement; e; e = e.parentElement) {\n      if (KEEP_TEXT[e.tagName]) return true;\n      if (e.tagName === \"A\") inLink = true;\n      if (e.tagName === \"TD\" || e.tagName === \"TR\" || e.tagName === \"TABLE\") return false;\n    }\n    return inLink;\n  }\n\n  function attrs(el) {\n    var out = \"\";\n    for (var i = 0; i < el.attributes.length; i++) {\n      var a = el.attributes[i], n = a.name.toLowerCase(), v = a.value;\n      if (n === \"style\") continue;\n      if (KEEP_ATTR[n]) { /* keep */ }\n      else if (n.indexOf(\"on\") === 0) v = maskQuoted(v);\n      else if (n === \"href\" || n === \"src\" || n === \"action\") v = maskUrl(v);\n      else if (n === \"value\" && isButtonLike(el)) { /* button label, keep */ }\n      else if ((n === \"title\" || n === \"aria-label\" || n === \"alt\") && isButtonLike(el)) { /* keep */ }\n      else v = mask(v);\n      out += \" \" + n + '=\"' + v.replace(/\"/g, \"&quot;\") + '\"';\n    }\n    /* Current state of form fields (what is typed or picked right now), masked. */\n    var t = el.tagName;\n    if ((t === \"INPUT\" || t === \"TEXTAREA\" || t === \"SELECT\") && !isButtonLike(el) && el.value) {\n      out += ' cap-value=\"' + mask(el.value) + '\"';\n    }\n    /* Mark things that are on the page but not visible right now. */\n    if (el.getClientRects && el.getClientRects().length === 0 && t !== \"HTML\" && t !== \"HEAD\" &&\n        t !== \"BODY\" && t.indexOf(\"META\") < 0) {\n      out += ' cap-hidden=\"1\"';\n    }\n    return out;\n  }\n\n  function pad(depth) { return new Array(depth + 1).join(\"  \"); }\n\n  function walk(node, depth) {\n    if (node.nodeType === 3) {\n      var txt = node.nodeValue.replace(/\\s+/g, \" \").trim();\n      if (!txt) return \"\";\n      return pad(depth) + (keepText(node) ? txt : mask(txt)) + \"\\n\";\n    }\n    if (node.nodeType !== 1) return \"\";\n    stats.elements++;\n    var tag = node.tagName.toLowerCase();\n    var s = pad(depth) + \"<\" + tag + attrs(node) + \">\\n\";\n\n    if (SKIP_CONTENT[node.tagName.toUpperCase()]) {\n      return s + pad(depth + 1) + \"[content skipped]\\n\" + pad(depth) + \"</\" + tag + \">\\n\";\n    }\n\n    /* Frames: a page inside the page. Read it if the browser allows. */\n    if (tag === \"iframe\" || tag === \"frame\") {\n      stats.frames++;\n      var doc = null;\n      try { doc = node.contentDocument; } catch (e) { doc = null; }\n      if (doc && doc.documentElement) {\n        s += pad(depth + 1) + \"[FRAME START \" + maskUrl(String(doc.location.href)) + \"]\\n\";\n        s += walk(doc.documentElement, depth + 1);\n        s += pad(depth + 1) + \"[FRAME END]\\n\";\n      } else {\n        stats.blockedFrames++;\n        s += pad(depth + 1) + \"[FRAME BLOCKED: from another site, cannot be read]\\n\";\n      }\n    }\n\n    /* Some pages hide parts of themselves in a \"shadow root\". Read those too. */\n    if (node.shadowRoot) {\n      s += pad(depth + 1) + \"[SHADOW START]\\n\";\n      for (var c = node.shadowRoot.firstChild; c; c = c.nextSibling) s += walk(c, depth + 2);\n      s += pad(depth + 1) + \"[SHADOW END]\\n\";\n    }\n\n    for (var ch = node.firstChild; ch; ch = ch.nextSibling) s += walk(ch, depth + 1);\n    return s + pad(depth) + \"</\" + tag + \">\\n\";\n  }\n\n  var now = new Date();\n  var stamp = now.toISOString().replace(/[:.]/g, \"-\").slice(0, 19);\n  var header =\n    \"SNAP LAYOUT CAPTURE\\n\" +\n    \"Captured: \" + now.toString() + \"\\n\" +\n    \"Page: \" + maskUrl(location.href) + \"\\n\" +\n    \"Title: \" + mask(document.title) + \"\\n\" +\n    \"Window: \" + innerWidth + \"x\" + innerHeight + \"\\n\" +\n    \"Masking: letters -> x, digits -> 9, except labels, buttons and column headers.\\n\" +\n    \"==========================================================\\n\";\n\n  var body = walk(document.documentElement, 0);\n  var text = header + \"Elements: \" + stats.elements + \", frames: \" + stats.frames +\n    \", blocked frames: \" + stats.blockedFrames + \"\\n\\n\" + body;\n\n  /* Save the file through Chrome's normal download. */\n  var blob = new Blob([text], { type: \"text/plain\" });\n  var a = document.createElement(\"a\");\n  a.href = URL.createObjectURL(blob);\n  a.download = \"snap-capture-\" + stamp + \".txt\";\n  document.body.appendChild(a);\n  a.click();\n  a.remove();\n\n  alert(\"Saved snap-capture-\" + stamp + \".txt\\n\" + stats.elements + \" elements, \" +\n    stats.frames + \" frames (\" + stats.blockedFrames + \" blocked).\");\n})();\n";
+  var main = document.querySelector('main');
+  if (!main) return;
+  var card = document.createElement('details');
+  card.className = 'card sec';
+  card.id = 'snapCapture';
+  card.innerHTML =
+    '<summary>Snap Fulfil capture bookmarklet <span class="muted" style="font-weight:400">· saves a page layout with customer data masked</span></summary>' +
+    '<p style="margin:0 0 8px;font-size:13px">Click it on a Snap page and it saves that page\'s layout (buttons, column headers, field names) to a .txt file in Downloads. ' +
+    'Letters in other text become x and digits become 9. It never clicks, types, changes the page or sends anything.</p>' +
+    '<ol style="margin:0 0 10px;padding-left:18px;font-size:13px">' +
+    '<li>Show the bookmarks bar (Ctrl+Shift+B).</li>' +
+    '<li>Drag the <b>Snap Capture</b> button onto the bookmarks bar. If dragging doesn\'t work, click <b>Copy code</b>, add a new bookmark, and paste into its URL field.</li>' +
+    '<li>On a Snap page, click the bookmark. A pop-up confirms the file was saved.</li></ol>' +
+    '<div class="actions tight" style="margin-bottom:10px">' +
+    '<a id="snapDrag" class="b pri" style="text-decoration:none;cursor:grab" draggable="true">Snap Capture</a>' +
+    '<button class="b" id="snapCopy">Copy code</button>' +
+    '<span class="muted" id="snapLen"></span></div>' +
+    '<textarea id="snapCode" rows="4" readonly spellcheck="false" aria-label="Bookmarklet code"></textarea>' +
+    '<details style="margin-top:10px"><summary>Commented version (same code, readable)</summary>' +
+    '<pre id="snapReadable" style="font:12px var(--mono);white-space:pre-wrap;max-height:420px;overflow:auto;margin:0;padding:10px;border:1px solid var(--line);border-radius:7px"></pre></details>';
+  var settings = document.getElementById('settings');
+  if (settings && settings.parentNode === main) settings.after(card); else main.appendChild(card);
+
+  var link = card.querySelector('#snapDrag');
+  link.href = CODE;
+  link.addEventListener('click', function (e) {
+    e.preventDefault();
+    if (typeof toast === 'function') toast('Drag this onto your bookmarks bar');
+  });
+  card.querySelector('#snapCode').value = CODE;
+  card.querySelector('#snapReadable').textContent = READABLE;
+  card.querySelector('#snapLen').textContent = CODE.length.toLocaleString() + ' characters';
+  card.querySelector('#snapCopy').addEventListener('click', async function () {
+    var ok = typeof copyText === 'function' ? await copyText(CODE) : false;
+    if (typeof toast === 'function') toast(ok ? 'Bookmarklet code copied' : 'Copy blocked; select the box and press Ctrl+C');
+  });
+})();
+
 </script>
 </body>
 </html>
